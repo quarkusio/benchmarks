@@ -33,17 +33,24 @@ jobs:
       - uses: actions/checkout@v7
       - name: Setup Pages
         uses: actions/configure-pages@v6
-      - name: Clone a 404 page # because this is a separate site, it shows the default GitHub 404
-        run: |
-          curl https://quarkus.io/404.html > images/404.html
-          sed -i 's/You have found nowhere/There is no measurement/g' images/404.html
+      - uses: actions/setup-java@v6.1.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Generate the site with Roq
+        # Pages, menus and the 404 come from site/ (Roq, with the quarkus.io theme)
+        working-directory: site
+        run: QUARKUS_ROQ_GENERATOR_BATCH=true mvn -B package quarkus:run -DskipTests
+      - name: Add the generated charts
+        # The charts are served from the same URLs they always have been, so they are copied as they are
+        run: cp -r images/. site/target/roq/
       - name: Upload static files as artifact
         id: deployment
         uses: actions/upload-pages-artifact@v5
         # At some point, the directory size will exceed the 1GB official limit and 10GB unofficial limit, and we will have to be more selective about what's included
         # (the graphics generator workflow might be where we want to do the discrimination)
         with:
-          path: ./images/
+          path: ./site/target/roq/
 
   # Deploy job
   deploy:
