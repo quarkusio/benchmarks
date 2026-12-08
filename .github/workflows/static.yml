@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-java@v6.1.0
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - name: Generate the site with Roq
         # Pages, menus and the 404 come from site/ (Roq, with the quarkus.io theme)
         working-directory: site
