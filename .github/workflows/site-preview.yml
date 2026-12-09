@@ -1,0 +1,87 @@
+name: Site preview
+
+# Publishes the site built for a pull request by static.yml to surge and links it from the PR.
+# This runs with the secrets, so it never runs anything from the PR: it only uploads the built files.
+# Nothing the PR's build produces is trusted to say which PR it is for: the PR is looked up from the
+# commit that was built.
+on:
+  workflow_run:
+    workflows: [ "Build and deploy to GitHub Pages" ]
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+jobs:
+  # Finds the open PR the build is for. The pull_requests of the workflow run are empty for a PR from a fork,
+  # so the open PRs are searched instead, for the one whose head is the repository, branch and commit that were built.
+  # A build that is no longer the head of its PR (an old run that is re-run, say) matches nothing, so it does not publish.
+  resolve:
+    runs-on: ubuntu-latest
+    if: github.repository == 'quarkusio/benchmarks' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.pr.outputs.id }}
+    steps:
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+        run: |
+          ids=$(gh api --paginate "repos/${REPO}/pulls?state=open&per_page=100" \
+            --jq '.[] | select(.head.sha == env.HEAD_SHA and .head.ref == env.HEAD_BRANCH and .head.repo.full_name == env.HEAD_REPO) | .number')
+          count=$(printf '%s' "$ids" | grep -c . || true)
+          if [ "$count" -eq 0 ]; then
+            echo "::notice::No open pull request has ${HEAD_REPO}:${HEAD_BRANCH} at ${HEAD_SHA} as its head, so there is nothing to preview."
+          elif [ "$count" -gt 1 ]; then
+            echo "::error::More than one open pull request has ${HEAD_REPO}:${HEAD_BRANCH} at ${HEAD_SHA} as its head: ${ids//$'\n'/ }"
+            exit 1
+          else
+            echo "id=${ids}" >> "$GITHUB_OUTPUT"
+          fi
+
+  preview:
+    needs: resolve
+    if: needs.resolve.outputs.pr != ''
+    runs-on: ubuntu-latest
+    # One publication at a time per pull request, and only for the PR that was verified above
+    concurrency:
+      group: site-preview-pr-${{ needs.resolve.outputs.pr }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      pull-requests: write
+    env:
+      PR_ID: ${{ needs.resolve.outputs.pr }}
+    steps:
+      - name: Download the site
+        uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: site
+          path: site
+
+      - name: Publish to surge
+        env:
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
+        run: npx surge@0.23.1 ./site --domain "https://quarkus-benchmarks-pr-${PR_ID}-preview.surge.sh" --token "$SURGE_TOKEN"
+
+      - name: Link the preview from the PR
+        uses: quarkusio/action-helpers@main
+        with:
+          action: maintain-one-comment
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pr-number: ${{ needs.resolve.outputs.pr }}
+          # a marker of its own, so this does not replace the comment of the images preview
+          body-marker: '<!-- benchmarks-site-preview -->'
+          body: |
+            🚀 Preview of the site:
+            - https://quarkus-benchmarks-pr-${{ needs.resolve.outputs.pr }}-preview.surge.sh/benchmarks/
