@@ -1,4 +1,6 @@
-# Workflow for deploying static content to GitHub Pages
+# Builds the site (site/, Roq with the quarkus.io theme) and the generated charts.
+# On main it deploys them to GitHub Pages. On a pull request it only builds the site, and
+# site-preview.yml publishes the result for review.
 name: Build and deploy to GitHub Pages
 
 on:
@@ -8,20 +10,27 @@ on:
       - completed
     branches: ["main"]
 
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'site/**'
+      - '.github/workflows/static.yml'
+      - '.github/workflows/site-preview.yml'
+
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
+# Pull requests run their own code, so they only get read access. Deployment is granted per job.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
 # However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+# Pull requests have a group each, so they neither wait for a deployment nor delay one.
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('site-pr-{0}', github.event.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Build job
@@ -29,22 +38,30 @@ jobs:
     name: Publish all images
     if: github.repository == 'quarkusio/benchmarks'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
     steps:
       - uses: actions/checkout@v7
       - name: Setup Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v6
       - uses: actions/setup-java@v6.1.0
         with:
           distribution: temurin
-          java-version: 25
+          java-version: 21
       - name: Generate the site with Roq
         # Pages, menus and the 404 come from site/ (Roq, with the quarkus.io theme)
         working-directory: site
         run: QUARKUS_ROQ_GENERATOR_BATCH=true mvn -B package quarkus:run -DskipTests
+
+      # Deployment
       - name: Add the generated charts
+        if: github.event_name != 'pull_request'
         # The charts are served from the same URLs they always have been, so they are copied as they are
         run: cp -r images/. site/target/roq/
       - name: Upload static files as artifact
+        if: github.event_name != 'pull_request'
         id: deployment
         uses: actions/upload-pages-artifact@v5
         # At some point, the directory size will exceed the 1GB official limit and 10GB unofficial limit, and we will have to be more selective about what's included
@@ -52,10 +69,33 @@ jobs:
         with:
           path: ./site/target/roq/
 
+      # Preview
+      - name: Lay out the preview like the real site
+        if: github.event_name == 'pull_request'
+        # The site is served under /benchmarks (see quarkus.http.root-path), so its pages and assets only work from there.
+        # The charts are left out: a change to site/ does not touch them, and they are thousands of files.
+        # Which PR this is for is not recorded: site-preview.yml works it out from the commit, as the build is not trusted.
+        run: |
+          mkdir -p preview/benchmarks
+          cp -r site/target/roq/. preview/benchmarks/
+      - name: Upload the preview
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: preview
+          retention-days: 3
+
   # Deploy job
   deploy:
     # Add a dependency to the build job
     needs: assemble
+    if: github.event_name != 'pull_request'
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
 
     # Deploy to the github-pages environment
     environment:
