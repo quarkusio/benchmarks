@@ -4,6 +4,10 @@ updates:
     directory: "/graphics-generator"
     schedule:
       interval: "daily"
+  - package-ecosystem: "maven"
+    directory: "/site"
+    schedule:
+      interval: "daily"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
