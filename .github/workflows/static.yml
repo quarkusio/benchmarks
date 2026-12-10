@@ -50,6 +50,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: maven
+          cache-dependency-path: site/pom.xml
       - name: Generate the site with Roq
         # Pages, menus and the 404 come from site/ (Roq, with the quarkus.io theme)
         working-directory: site
