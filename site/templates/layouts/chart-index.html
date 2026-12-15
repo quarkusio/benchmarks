@@ -1,0 +1,44 @@
+---
+layout: base
+---
+{! The index page of one chart alias (spring-quarkus-perf-comparison/tuned/3.40, .../latest, ...): its data comes from data/charts.json, written by ChartCataloger !}
+<div class="grid-wrapper chart-index">
+  <div class="grid__item width-12-12">
+    <h1>{=page.data.heading}</h1>
+    <p class="chart-index__summary">{=page.data.summary}</p>
+
+    <nav class="chart-index__nav" aria-label="Other versions">
+      {#for sibling in page.data.siblings}
+      {#if sibling.current}<strong>{=sibling.scenario} {=sibling.alias}</strong>{#else}<a href="{=site.url.fromRoot(sibling.link)}">{=sibling.scenario} {=sibling.alias}</a>{/if}
+      {/for}
+    </nav>
+
+    <p class="chart-index__note">
+      Every chart comes in a light and a dark version. The page shows the one that matches your
+      color mode, which you choose with the color toggle in the page header.
+      Each chart's own links give the other version, or a PNG, and are stable URLs: the file name, in this directory,
+      with <code>-light</code> or <code>-dark</code> and <code>.svg</code> or <code>.png</code>.
+    </p>
+
+    {#for group in page.data.groups}
+    <section class="chart-index__group" id="{=group.id}">
+      <h2>{=group.title}</h2>
+      <div class="chart-index__charts">
+        {#for chart in group.charts}
+        <figure class="chart-index__chart" id="{=chart.name}">
+          <img class="light-only" src="{=chart.name}-light.svg" alt="{=chart.title}, {=group.title}" loading="lazy">
+          <img class="dark-only" src="{=chart.name}-dark.svg" alt="{=chart.title}, {=group.title}" loading="lazy">
+          <figcaption>
+            <strong>{=chart.title}</strong>
+            <a href="{=chart.name}-light.svg">light svg</a>,
+            <a href="{=chart.name}-light.png">light png</a>,
+            <a href="{=chart.name}-dark.svg">dark svg</a>,
+            <a href="{=chart.name}-dark.png">dark png</a>
+          </figcaption>
+        </figure>
+        {/for}
+      </div>
+    </section>
+    {/for}
+  </div>
+</div>

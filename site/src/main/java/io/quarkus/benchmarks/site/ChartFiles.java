@@ -30,13 +30,13 @@ public class ChartFiles {
 
     @PostConstruct
     void index() {
-        List<AliasCharts> aliases = charts.isResolvable() && charts.get().aliases() != null ? charts.get().aliases() : List.of();
+        List<AliasPage> aliases = charts.isResolvable() && charts.get().aliases() != null ? charts.get().aliases() : List.of();
         if (aliases.isEmpty()) {
             LOG.info("No chart aliases in data/charts.json");
         }
         Map<String, Path> files = new TreeMap<>();
-        for (AliasCharts alias : aliases) {
-            for (AliasCharts.Copy copy : alias.copies()) {
+        for (AliasPage alias : aliases) {
+            for (AliasPage.Copy copy : alias.copies()) {
                 files.put(copy.path(), Path.of(copy.from()));
             }
         }

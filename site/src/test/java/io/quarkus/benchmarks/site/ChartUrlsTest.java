@@ -102,6 +102,33 @@ class ChartUrlsTest {
         assertChart(BENCHMARK + "/tuned/3.40/throughput-for-all-light.svg", LATEST_TUNED, "image/svg+xml");
     }
 
+    @Test
+    void indexPageShowsTheAliasCharts() throws Exception {
+        HttpResponse<String> page = get(BENCHMARK + "/tuned/3.40/");
+        assertEquals(200, page.statusCode());
+        assertTrue(page.headers().firstValue("content-type").orElse("").startsWith("text/html"));
+        String html = page.body();
+        assertTrue(html.contains("Quarkus 3.40.1.1"), html);
+        assertTrue(html.contains("src=\"throughput-for-all-light.svg\""), html);
+        assertTrue(html.contains("src=\"composite-for-main-comparison-dark.svg\""), html);
+        assertTrue(html.contains("href=\"/benchmarks/" + BENCHMARK + "/ootb/latest/\""), html);
+    }
+
+    @Test
+    void fallbackIndexPageSaysSo() throws Exception {
+        HttpResponse<String> page = get(BENCHMARK + "/tuned/3.39/");
+        assertEquals(200, page.statusCode());
+        assertTrue(page.body().contains("There is no tuned run on Quarkus 3.39 yet"), page.body());
+    }
+
+    @Test
+    void everyAliasHasAnIndexPage() throws Exception {
+        for (String alias : new String[] { "tuned/latest", "tuned/latest-lts", "tuned/3.33", "tuned/3.40", "ootb/latest",
+                "ootb/3.40" }) {
+            assertEquals(200, get(BENCHMARK + "/" + alias + "/").statusCode(), alias);
+        }
+    }
+
     private void assertChart(String path, String run, String contentType) throws Exception {
         HttpResponse<String> response = get(path);
         assertEquals(200, response.statusCode(), path);

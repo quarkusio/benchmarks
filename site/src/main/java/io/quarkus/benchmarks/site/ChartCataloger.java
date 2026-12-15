@@ -24,9 +24,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 
 /**
- * Writes data/charts.json: every chart alias, and the charts it serves.
+ * Writes data/charts.json: every chart alias, with the run it shows and the charts it serves.
  * <p>
- * The site reads it when it is built, so this has to run first: Maven runs it after compiling (see pom.xml). Its benchmarks.* settings come from config/application.properties, and can be
+ * Roq reads data when the site is built, and the charts collection makes a page of each alias, so this has to run first:
+ * Maven runs it after compiling (see pom.xml). Its benchmarks.* settings come from config/application.properties, and can be
  * overridden by system properties and environment variables (see {@link ChartsConfig}).
  */
 public final class ChartCataloger {
@@ -35,7 +36,21 @@ public final class ChartCataloger {
 
     // The graphics generator names a run's charts after its metrics.json
     private static final String RUN_CHART_PREFIX = "metrics-";
+    private static final List<String> THEMES = List.of("light", "dark");
     private static final List<String> FORMATS = List.of("svg", "png");
+    private static final String MAIN_GROUP = "main-comparison";
+    // The order charts appear in on a page, the composite first as it is the summary
+    private static final Map<String, String> METRICS = new LinkedHashMap<>();
+    static {
+        METRICS.put("composite", "Summary");
+        METRICS.put("throughput", "Throughput");
+        METRICS.put("boot-and-first-response-time", "Boot and first response time");
+        METRICS.put("memory-rss", "Memory (RSS)");
+        METRICS.put("build-duration", "Build duration");
+        METRICS.put("density-by-rss", "Deployment density");
+        METRICS.put("load-density", "Load density");
+    }
+
     private final ChartsConfig config;
     private final Path base;
     private final Path dataDir;
@@ -65,13 +80,13 @@ public final class ChartCataloger {
             }
             overrides.put(args[i].substring(0, equals), args[i].substring(equals + 1));
         }
-        List<AliasCharts> entries = new ChartCataloger(ChartsConfig.load(base, overrides), base, output.getParent()).catalogue();
+        List<AliasPage> entries = new ChartCataloger(ChartsConfig.load(base, overrides), base, output.getParent()).catalogue();
         Files.createDirectories(output.getParent());
         new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT).writeValue(output.toFile(), entries);
         LOG.infof("Wrote %d chart aliases to %s", entries.size(), output);
     }
 
-    List<AliasCharts> catalogue() {
+    List<AliasPage> catalogue() {
         if (!config.aliases().enabled()) {
             LOG.info("Chart aliases are turned off");
             return List.of();
@@ -93,10 +108,10 @@ public final class ChartCataloger {
                 config.aliases().minVersion().map(MinorVersion::of));
         List<ChartAliases.Alias> aliases = ChartAliases.resolve(runs, releases, settings);
 
-        List<AliasCharts> entries = new ArrayList<>();
+        List<AliasPage> entries = new ArrayList<>();
         for (ChartAliases.Alias alias : aliases) {
             LOG.infof("Chart alias %s is run %s (Quarkus %s)", alias.directory(), alias.run().id(), alias.run().version());
-            entries.add(entry(alias));
+            entries.add(entry(alias, aliases));
         }
         return entries;
     }
@@ -116,21 +131,85 @@ public final class ChartCataloger {
         }
     }
 
-    private AliasCharts entry(ChartAliases.Alias alias) {
+    private AliasPage entry(ChartAliases.Alias alias, List<ChartAliases.Alias> all) {
         Run run = alias.run();
         String link = alias.directory() + "/";
 
-        List<AliasCharts.Copy> copies = new ArrayList<>();
+        List<AliasPage.Copy> copies = new ArrayList<>();
+        Set<String> names = new TreeSet<>();
         for (String file : files(run.charts())) {
             String name = aliasName(file, alias.scenario());
             String source = run.charts().resolve(file).toAbsolutePath().toString();
-            copies.add(new AliasCharts.Copy("/" + link + name, source));
+            copies.add(new AliasPage.Copy("/" + link + name, source));
             if (config.aliases().legacyUrls() && alias.name().equals(ChartAliases.LATEST)) {
-                legacyPaths(alias, name).forEach(legacy -> copies.add(new AliasCharts.Copy(legacy, source)));
+                legacyPaths(alias, name).forEach(legacy -> copies.add(new AliasPage.Copy(legacy, source)));
             }
+            chartName(name).ifPresent(names::add);
         }
 
-        return new AliasCharts(link, copies);
+        List<AliasPage.Sibling> siblings = all.stream()
+                .filter(a -> a.benchmark().equals(alias.benchmark()))
+                .map(a -> new AliasPage.Sibling(a.scenario(), a.name(), "/" + a.directory() + "/", a.equals(alias)))
+                .toList();
+
+        String described = describe(alias);
+        boolean fallback = !alias.name().equals(ChartAliases.LATEST) && !alias.name().equals(ChartAliases.LATEST_LTS)
+                && !MinorVersion.of(alias.name()).equals(run.minor());
+        String summary = fallback
+                ? "There is no %s run on Quarkus %s yet, so these charts are from the newest run on an older version: Quarkus %s, on %s."
+                        .formatted(alias.scenario(), alias.name(), run.version(), run.id())
+                : "These charts are from the %s run on Quarkus %s, on %s.".formatted(alias.scenario(), run.version(), run.id());
+
+        return new AliasPage(alias.directory(), link, "%s (%s, %s)".formatted(alias.benchmark(), alias.scenario(), described),
+                "%s: %s".formatted(alias.benchmark(), described), summary, alias.benchmark(), alias.scenario(),
+                alias.name(), run.id(), run.version(), fallback, groups(names), siblings, copies);
+    }
+
+    private static String describe(ChartAliases.Alias alias) {
+        return switch (alias.name()) {
+            case ChartAliases.LATEST -> alias.scenario() + ", latest";
+            case ChartAliases.LATEST_LTS -> alias.scenario() + ", latest LTS";
+            default -> alias.scenario() + ", Quarkus " + alias.name();
+        };
+    }
+
+    static List<AliasPage.Group> groups(Set<String> names) {
+        Map<String, List<AliasPage.Chart>> byGroup = new LinkedHashMap<>();
+        List<String> metrics = new ArrayList<>(METRICS.keySet());
+        names.stream()
+                .map(name -> {
+                    int at = name.indexOf("-for-");
+                    return new String[] { name.substring(0, at), name.substring(at + "-for-".length()), name };
+                })
+                .sorted(Comparator.<String[]> comparingInt(c -> c[1].equals(MAIN_GROUP) ? 0 : 1)
+                        .thenComparing(c -> c[1])
+                        .thenComparingInt(c -> metrics.contains(c[0]) ? metrics.indexOf(c[0]) : metrics.size())
+                        .thenComparing(c -> c[0]))
+                .forEach(c -> byGroup.computeIfAbsent(c[1], g -> new ArrayList<>())
+                        .add(new AliasPage.Chart(c[0], METRICS.getOrDefault(c[0], humanize(c[0])), c[2])));
+        return byGroup.entrySet().stream()
+                .map(e -> new AliasPage.Group(e.getKey(), humanize(e.getKey()), e.getValue()))
+                .toList();
+    }
+
+    /**
+     * throughput-for-all-light.svg becomes throughput-for-all, if it is one of a chart's files
+     */
+    static Optional<String> chartName(String file) {
+        for (String format : FORMATS) {
+            for (String theme : THEMES) {
+                String suffix = "-" + theme + "." + format;
+                if (file.endsWith(suffix) && file.contains("-for-")) {
+                    return Optional.of(file.substring(0, file.length() - suffix.length()));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static String humanize(String id) {
+        String words = id.replace('-', ' ');
+        return words.isEmpty() ? words : Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 
     /**

@@ -13,6 +13,7 @@ Chart URLs follow the pattern `https://quarkus.io/benchmarks/{benchmark}/{scenar
 - a minor version, such as `3.40` or `4.0`: the most recent run on that version. If a released version has no run of its own, its URL shows the most recent run on an older version, so links to it keep working.
 
 `{scenario}` is `tuned` or `ootb` (out of the box).
+Each of these has an index page showing all its charts, such as https://quarkus.io/benchmarks/spring-quarkus-perf-comparison/tuned/latest/.
 The aliases are worked out when the site is built (see [`site/`](site/)), from the runs in `results/` and the Quarkus release list, which is synced from quarkus.io.
 Version aliases start at the version set by `benchmarks.aliases.min-version` in [`site/config/application.properties`](site/config/application.properties), as every alias is a full copy of a run's charts and the site has a size limit.
 To take a bad run out of `latest`, add it to `benchmarks.exclude` in the same file.

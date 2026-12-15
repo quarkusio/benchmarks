@@ -55,7 +55,7 @@ jobs:
       - name: Generate the site with Roq
         # Pages, menus and the 404 come from site/ (Roq, with the quarkus.io theme), as do the charts: the site only holds
         # the chart aliases (spring-quarkus-perf-comparison/tuned/latest/, .../3.40/, and the old latest URLs), each a copy
-        # of a run's charts.
+        # of a run's charts with an index page.
         # Pull request previews leave the charts out, so they leave out the aliases too.
         working-directory: site
         env:
@@ -65,7 +65,7 @@ jobs:
       # Deployment
       - name: Check the generated site
         if: github.event_name != 'pull_request'
-        # Every alias's chart copies must have been written. The URLs themselves are tested by the
+        # Every alias's index page and chart copies must have been written. The URLs themselves are tested by the
         # site's tests, which run in the build above.
         run: .github/scripts/check-generated-site.sh site/target/roq site/data/charts.json
       - name: Upload static files as artifact

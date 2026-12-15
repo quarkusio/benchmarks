@@ -124,6 +124,18 @@ class ChartAliasesTest {
                 ChartCataloger.legacyPaths(alias, "composite-for-all-dark.svg"));
     }
 
+    @Test
+    void chartsAreGroupedWithTheMainComparisonFirst() {
+        var groups = ChartCataloger.groups(new java.util.TreeSet<>(List.of("throughput-for-all", "composite-for-all",
+                "throughput-for-main-comparison", "new-metric-for-all")));
+        assertEquals(List.of("main-comparison", "all"), groups.stream().map(AliasPage.Group::id).toList());
+        assertEquals(List.of("composite", "throughput", "new-metric"),
+                groups.get(1).charts().stream().map(AliasPage.Chart::metric).toList());
+        assertEquals("New metric", groups.get(1).charts().get(2).title());
+        assertEquals(Optional.of("throughput-for-all"), ChartCataloger.chartName("throughput-for-all-dark.png"));
+        assertEquals(Optional.empty(), ChartCataloger.chartName("metrics.json"));
+    }
+
     private static Map<String, String> resolve(List<Run> runs, ChartAliases.Settings settings) {
         Map<String, String> byName = new TreeMap<>();
         ChartAliases.resolve(runs, RELEASES, settings).forEach(a -> byName.put(a.name(), a.run().id()));
