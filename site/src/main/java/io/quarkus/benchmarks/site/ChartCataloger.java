@@ -86,7 +86,7 @@ public final class ChartCataloger {
         Set<String> known = all.stream().map(Run::key).collect(Collectors.toSet());
         excluded.stream().filter(e -> !known.contains(e))
                 .forEach(e -> LOG.warnf("benchmarks.exclude names %s, which is not a run with charts", e));
-        List<Run> runs = all.stream().filter(r -> !excluded.contains(r.key())).toList();
+        List<Run> runs = all.stream().filter(r -> !excluded.contains(r.key())).filter(this::hasRequiredCharts).toList();
 
         List<Releases.Release> releases = releases();
         ChartAliases.Settings settings = new ChartAliases.Settings(config.aliases().fallback(),
@@ -101,11 +101,27 @@ public final class ChartCataloger {
         return entries;
     }
 
+    /**
+     * Whether a run has every required chart. A run's charts directory can exist when generation skipped charts for missing
+     * data, and such a run must not win latest. This looks at the run's own files, not at the catalogue built from them.
+     */
+    private boolean hasRequiredCharts(Run run) {
+        if (config.requiredCharts().isEmpty()) {
+            return true;
+        }
+        Set<String> names = files(run.charts()).stream().map(f -> aliasName(f, run.scenario())).collect(Collectors.toSet());
+        List<String> missing = config.requiredCharts().stream().filter(c -> !names.contains(c)).toList();
+        if (!missing.isEmpty()) {
+            LOG.warnf("Leaving out %s, as it lacks the required charts %s", run.key(), missing);
+        }
+        return missing.isEmpty();
+    }
+
     private List<Releases.Release> releases() {
         Path file = dataDir.resolve("releases.yaml");
         if (!Files.isRegularFile(file)) {
-            LOG.warnf("No Quarkus releases in %s, so there is no latest-lts and no fallback", file);
-            return List.of();
+            throw new IllegalStateException("No Quarkus releases in " + file + ", so there would be no latest-lts and no fallback."
+                    + " It is synced from quarkus.io.");
         }
         try (InputStream in = Files.newInputStream(file)) {
             Object yaml = new Yaml().load(in);

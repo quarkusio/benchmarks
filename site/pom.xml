@@ -119,13 +119,7 @@
                             <arguments>
                                 <argument>${project.basedir}</argument>
                                 <argument>target/test-data/charts.json</argument>
-                                <argument>benchmarks.results-dir=src/test/fixtures/results</argument>
-                                <argument>benchmarks.images-dir=src/test/fixtures/images</argument>
-                                <argument>benchmarks.aliases.enabled=true</argument>
-                                <argument>benchmarks.aliases.fallback=true</argument>
-                                <argument>benchmarks.aliases.min-version=3.33</argument>
-                                <argument>benchmarks.aliases.legacy-urls=true</argument>
-                                <argument>benchmarks.exclude=spring-quarkus-perf-comparison/2026-12-01T00:00:00Z</argument>
+                                <argument>benchmarks.profile=test</argument>
                             </arguments>
                         </configuration>
                     </execution>

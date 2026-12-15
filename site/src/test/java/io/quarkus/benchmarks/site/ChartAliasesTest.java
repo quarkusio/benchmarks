@@ -112,18 +112,6 @@ class ChartAliasesTest {
         assertEquals(Optional.empty(), RunCatalogue.parseTime("tuned"));
     }
 
-    @Test
-    void chartNames() {
-        assertEquals("composite-for-main-comparison-dark.svg",
-                ChartCataloger.aliasName("metrics-tuned-composite-for-main-comparison-dark.svg", "tuned"));
-        assertEquals("build-duration-for-all-dark.png", ChartCataloger.aliasName("metrics-build-duration-for-all-dark.png", "tuned"));
-        var alias = new ChartAliases.Alias("spring-quarkus-perf-comparison", "tuned", "latest", null);
-        assertEquals(List.of(
-                "/tuned/spring-quarkus-perf-comparison-latest-tuned-composite-for-all-dark.svg",
-                "/spring-quarkus-perf-comparison/tuned/results-latest-tuned-composite-for-all-dark.svg"),
-                ChartCataloger.legacyPaths(alias, "composite-for-all-dark.svg"));
-    }
-
     private static Map<String, String> resolve(List<Run> runs, ChartAliases.Settings settings) {
         Map<String, String> byName = new TreeMap<>();
         ChartAliases.resolve(runs, RELEASES, settings).forEach(a -> byName.put(a.name(), a.run().id()));

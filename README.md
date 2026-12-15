@@ -16,6 +16,7 @@ Chart URLs follow the pattern `https://quarkus.io/benchmarks/{benchmark}/{scenar
 The aliases are worked out when the site is built (see [`site/`](site/)), from the runs in `results/` and the Quarkus release list, which is synced from quarkus.io.
 Version aliases start at the version set by `benchmarks.aliases.min-version` in [`site/config/application.properties`](site/config/application.properties), as every alias is a full copy of a run's charts and the site has a size limit.
 To take a bad run out of `latest`, add it to `benchmarks.exclude` in the same file.
+Runs that lack any chart in `benchmarks.required-charts` (for example because generation skipped charts for missing data) are never served, and the build fails if the release list is missing.
 
 The charts of every individual run are in the [`images`](images/) directory, but not on quarkus.io.
 To embed a particular run's chart, use its raw GitHub URL, such as `https://raw.githubusercontent.com/quarkusio/benchmarks/main/images/spring-quarkus-perf-comparison/2026-11-03T19:19:26Z/metrics-tuned-throughput-for-all-light.svg`.

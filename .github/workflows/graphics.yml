@@ -98,7 +98,12 @@ jobs:
         if: github.repository == 'quarkusio/benchmarks' && ! endsWith(github.ref, '/main') && github.event_name == 'pull_request' && steps.images-changed.outputs.changed == 'true'
         id: newest-run
         # Runs are named by timestamp, so the newest sorts last
-        run: echo "dir=$(ls -d images/spring-quarkus-perf-comparison/20*/ | sort | tail -1)" >> $GITHUB_OUTPUT
+        run: |
+          DIR=$(ls -d images/spring-quarkus-perf-comparison/20*/ | sort | tail -1)
+          echo "dir=$DIR" >> $GITHUB_OUTPUT
+          # The preview compares with this same run, even if a newer one lands on main meanwhile
+          mkdir -p ./pr
+          basename "$DIR" > ./pr/run_id
       - name: Publish latest images for inspection
         if: github.repository == 'quarkusio/benchmarks' && ! endsWith(github.ref, '/main') && github.event_name == 'pull_request' && steps.images-changed.outputs.changed == 'true'
         id: artifact-upload-step

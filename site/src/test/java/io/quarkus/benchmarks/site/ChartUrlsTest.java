@@ -22,6 +22,7 @@ import io.quarkus.test.junit.QuarkusTest;
  * <ul>
  * <li>2026-11-03T19:19:26Z: tuned, 3.40.1.1</li>
  * <li>2026-12-01T00:00:00Z: tuned, 3.40.2, but excluded</li>
+ * <li>2026-12-02T00:00:00Z: tuned, 3.40.3, newest, but lacks composite-for-main-comparison-dark.png, a required chart</li>
  * <li>2026-08-01_10-00-00: tuned, 3.38.2</li>
  * <li>2026-03-01_10-00-00: no scenario recorded (so tuned), 3.32.4, below min-version</li>
  * <li>2026-04-01_10-00-00: ootb, 3.34.1</li>
@@ -93,6 +94,13 @@ class ChartUrlsTest {
     })
     void missingUrlsAreNotFound(String path) throws Exception {
         assertEquals(404, get(path).statusCode(), path);
+    }
+
+    @Test
+    void aRunLackingARequiredChartIsNotLatest() throws Exception {
+        // It is the newest run on 3.40, but its generation skipped a chart, so the complete run before it is served
+        assertChart(BENCHMARK + "/tuned/latest/throughput-for-all-light.svg", LATEST_TUNED, "image/svg+xml");
+        assertChart(BENCHMARK + "/tuned/latest/composite-for-main-comparison-dark.png", LATEST_TUNED, "image/png");
     }
 
     @Test

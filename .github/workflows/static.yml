@@ -10,11 +10,24 @@ on:
       - completed
     branches: ["main"]
 
+  # A change to which runs the aliases serve takes effect without waiting for the next Generate graphics run: the
+  # settings (benchmarks.exclude, such as to roll back a bad run) and the release list. Other site changes are tested by
+  # their pull request, and go live with the next one.
+  # (A merge made with the workflow token starts nothing, so the release sync starts this workflow itself.)
+  push:
+    branches: ["main"]
+    paths:
+      - 'site/config/application.properties'
+      - 'site/data/releases.yaml'
+
   pull_request:
     branches:
       - main
     paths:
       - 'site/**'
+      # The release sync's pull requests are made and merged by the bot, and a pull request run for them waits for approval
+      # as the bot is not a collaborator. The push trigger above and the sync's own dispatch deploy the change instead.
+      - '!site/data/releases.yaml'
       - '.github/workflows/static.yml'
       - '.github/workflows/site-preview.yml'
 
