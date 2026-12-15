@@ -49,6 +49,12 @@
             <version>4.0.0</version>
         </dependency>
         <dependency>
+            <!-- FontBox, used to subset the embedded fonts down to the characters a chart actually uses -->
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>fontbox</artifactId>
+            <version>3.0.8</version>
+        </dependency>
+        <dependency>
             <!-- jsoup HTML parser library @ https://jsoup.org/ -->
             <groupId>org.jsoup</groupId>
             <artifactId>jsoup</artifactId>
