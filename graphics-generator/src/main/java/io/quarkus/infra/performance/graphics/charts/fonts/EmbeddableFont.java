@@ -6,6 +6,7 @@ import java.awt.GraphicsEnvironment;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
@@ -16,6 +17,8 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import static io.quarkus.infra.performance.graphics.charts.fonts.FontStyle.BOLD;
@@ -30,34 +33,33 @@ public class EmbeddableFont {
 
     public static final EmbeddableFont OPENSANS = new EmbeddableFont("Open Sans", List.of("Arial", "Noto Sans", "sans-serif"),
             Map.of(
-                PLAIN, new FontUrls("https://github.com/googlefonts/opensans/raw/refs/heads/main/fonts/ttf/OpenSans-Light.ttf",
-                    "https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsiH0B4gaVI.woff2"),
-                BOLD, new FontUrls("https://github.com/googlefonts/opensans/raw/refs/heads/main/fonts/ttf/OpenSans-SemiBold.ttf",
-                    "https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x4gaVI.woff2"),
-                ITALIC, new FontUrls("https://github.com/googlefonts/opensans/raw/refs/heads/main/fonts/ttf/OpenSans-LightItalic.ttf",
-                    "https://fonts.gstatic.com/s/opensans/v44/memQYaGs126MiZpBA-UFUIcVXSCEkx2cmqvXlWq8tWZ0Pw86hd0Rk5hkWVAewA.woff2")
+                PLAIN, new FontUrls("https://github.com/googlefonts/opensans/raw/refs/heads/main/fonts/ttf/OpenSans-Light.ttf"),
+                BOLD, new FontUrls("https://github.com/googlefonts/opensans/raw/refs/heads/main/fonts/ttf/OpenSans-SemiBold.ttf"),
+                ITALIC, new FontUrls("https://github.com/googlefonts/opensans/raw/refs/heads/main/fonts/ttf/OpenSans-LightItalic.ttf")
             ));
-    private final String css;
     private final String familyDeclaration;
     private final String fontName;
     private final Map<FontStyle, Font> fonts;
 
-    private record FontUrls(String ttf, String woff2) {
+    private record FontUrls(String ttf) {
     }
 
-    private record DownloadedFont(Font font, byte[] raw, byte[] woff2, FontStyle style) {
+    private record DownloadedFont(Font font, byte[] raw, FontStyle style) {
     }
+
+    private final List<DownloadedFont> downloadedFonts;
+    // Subsetting is deterministic, and many charts use the same characters, so remember the results
+    private final Map<String, String> cssCache = new ConcurrentHashMap<>();
 
     private EmbeddableFont(String fontName, List<String> fallbacks, Map<FontStyle, FontUrls> fontUrls) {
 
         this.fontName = fontName;
 
-        List<DownloadedFont> dfonts = fontUrls.entrySet().stream().map(entry -> loadAndRegisterFont(entry.getValue(), entry.getKey()))
+        downloadedFonts = fontUrls.entrySet().stream().map(entry -> loadAndRegisterFont(entry.getValue(), entry.getKey()))
                 .sorted((a, b) -> a.font.getFontName().compareTo(b.font.getFontName()))
                 .collect(Collectors.toList());
 
-        css = dfonts.stream().map(EmbeddableFont::generateFontFaceCSS).collect(Collectors.joining(" "));
-        fonts = dfonts.stream().collect(Collectors.toMap(d -> d.style, DownloadedFont::font));
+        fonts = downloadedFonts.stream().collect(Collectors.toMap(d -> d.style, DownloadedFont::font));
 
         familyDeclaration = "'" + fontName + " Light', '" + fontName + "', " + fallbacks.stream().map(s -> "'" + s + "'").collect(Collectors.joining(", ")).replaceAll("'sans-serif'", "sans-serif");
 
@@ -67,9 +69,6 @@ public class EmbeddableFont {
         try {
             // Download the TTF font file for Java
             byte[] ttfBytes = downloadFont(fontUrls.ttf());
-
-            // Download the WOFF2 font file for embedding in SVG
-            byte[] woff2Bytes = downloadFont(fontUrls.woff2());
 
             Font font;
             try (InputStream stream = new ByteArrayInputStream(ttfBytes)) {
@@ -86,9 +85,9 @@ public class EmbeddableFont {
                     .registerFont(font);
 
 
-            return new DownloadedFont(font, ttfBytes, woff2Bytes, style);
+            return new DownloadedFont(font, ttfBytes, style);
         } catch (URISyntaxException | IOException | FontFormatException e) {
-            throw new RuntimeException("Failed to load font from " + fontUrls.ttf() + " / " + fontUrls.woff2(), e);
+            throw new RuntimeException("Failed to load font from " + fontUrls.ttf(), e);
         }
     }
 
@@ -107,12 +106,27 @@ public class EmbeddableFont {
         return fonts.get(style).deriveFont(size);
     }
 
-    public String getCss() {
-        return css;
+    /**
+     * Generates the @font-face CSS for this font, with each face subset to only the given characters.
+     * Embedding the complete fonts makes up most of the size of a chart.
+     */
+    public String getCss(Set<Integer> codePoints) {
+        // Always include the space, so that it doesn't matter whether the caller remembered it
+        Set<Integer> required = new TreeSet<>(codePoints);
+        required.add((int) ' ');
+        String key = required.toString();
+        return cssCache.computeIfAbsent(key, k -> downloadedFonts.stream()
+                .map(f -> generateFontFaceCSS(f, required))
+                .collect(Collectors.joining(" ")));
     }
 
     public String getName() {
         return fontName;
+    }
+
+    /** The original TrueType bytes of one face, for tests. */
+    byte[] getTtf(FontStyle style) {
+        return downloadedFonts.stream().filter(f -> f.style == style).findFirst().orElseThrow().raw();
     }
 
     private static byte[] downloadFont(String fontUrl) throws URISyntaxException, IOException {
@@ -141,24 +155,34 @@ public class EmbeddableFont {
         return data;
     }
 
-    private static String generateFontFaceCSS(DownloadedFont downloadedFont) {
+    private static String generateFontFaceCSS(DownloadedFont downloadedFont, Set<Integer> codePoints) {
         // To try out the fallback visually, just mangle what goes into the url: line
 
-        // Base64 encode the WOFF2 font bytes (much smaller than TTF)
-        // It would be nice to subset the characters and only include what's needed, to save file sizes even more
-        String base64Font = Base64.getEncoder().encodeToString(downloadedFont.woff2());
+        FontSubsetter.Subset subset;
+        try {
+            subset = FontSubsetter.subsetAsWoff(downloadedFont.raw(), codePoints);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to subset font " + downloadedFont.font().getFontName(), e);
+        }
+        if (subset.codePoints().isEmpty()) {
+            // An empty unicode-range is invalid, and would be ignored, so the face would claim every character
+            return "";
+        }
+        String base64Font = Base64.getEncoder().encodeToString(subset.woff());
         String fontName = downloadedFont.font().getFontName();
+        // Only claim the characters that are actually in the subset, so anything else falls through to the next font
+        String unicodeRange = subset.codePoints().stream().map(cp -> "U+" + Integer.toHexString(cp).toUpperCase()).collect(Collectors.joining(", "));
         return """
                   @font-face {
                     font-family: '%s';
                     src:
-                      url('data:font/woff2;base64,%s') format('woff2'),
+                      url('data:font/woff;base64,%s') format('woff'),
                       local(%s),
                       local(%s);
-                    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+                    unicode-range: %s;
                     font-style: normal;
                   }
-                """.formatted(fontName, base64Font, fontName, fontName.replaceAll(" ", ""));
+                """.formatted(fontName, base64Font, fontName, fontName.replaceAll(" ", ""), unicodeRange);
     }
 
     public String getFamilyDeclaration() {

@@ -8,6 +8,8 @@ import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.BiFunction;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -20,6 +22,7 @@ import org.apache.batik.util.XMLResourceDescriptor;
 import org.w3c.dom.DOMImplementation;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 
 import io.quarkus.infra.performance.graphics.charts.Chart;
 import io.quarkus.infra.performance.graphics.charts.InlinedSVG;
@@ -49,8 +52,8 @@ public class ImageGenerator {
             chart.draw(new Subcanvas(svgGenerator), theme);
 
             Element root = svgGenerator.getRoot();
-            initialiseFonts(doc, root);
             inlineGraphics(doc, root, chart.getInlinedSVGs(), theme);
+            initialiseFonts(doc, root);
 
             Files.createDirectories(outFile.getParent());
 
@@ -77,9 +80,19 @@ public class ImageGenerator {
         }
     }
 
+    /** Collects every character that is drawn as text, so the embedded fonts can be subset to just those. */
+    private static Set<Integer> usedCodePoints(Element root) {
+        Set<Integer> codePoints = new TreeSet<>();
+        NodeList texts = root.getElementsByTagNameNS(svgNS, "text");
+        for (int i = 0; i < texts.getLength(); i++) {
+            texts.item(i).getTextContent().codePoints().forEach(codePoints::add);
+        }
+        return codePoints;
+    }
+
     private static void initialiseFonts(Document doc, Element root) {
         Element style = doc.createElementNS(svgNS, "style");
-        style.setTextContent(Theme.FONT.getCss());
+        style.setTextContent(Theme.FONT.getCss(usedCodePoints(root)));
         root.setAttribute("font-family", Theme.FONT.getFamilyDeclaration());
         root.insertBefore(style, root.getFirstChild());
 
