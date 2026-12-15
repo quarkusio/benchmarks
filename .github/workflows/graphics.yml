@@ -94,13 +94,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr merge --merge --delete-branch "${{ steps.create-pr.outputs.pull-request-url }}"
+      - name: Find the newest run
+        if: github.repository == 'quarkusio/benchmarks' && ! endsWith(github.ref, '/main') && github.event_name == 'pull_request' && steps.images-changed.outputs.changed == 'true'
+        id: newest-run
+        # Runs are named by timestamp, so the newest sorts last
+        run: echo "dir=$(ls -d images/spring-quarkus-perf-comparison/20*/ | sort | tail -1)" >> $GITHUB_OUTPUT
       - name: Publish latest images for inspection
         if: github.repository == 'quarkusio/benchmarks' && ! endsWith(github.ref, '/main') && github.event_name == 'pull_request' && steps.images-changed.outputs.changed == 'true'
         id: artifact-upload-step
         uses: actions/upload-artifact@v7
         with:
           name: images
-          path: ./images/tuned/*svg
+          path: ./${{ steps.newest-run.outputs.dir }}*svg
           retention-days: 3
       - name: Save PR number
         if: github.repository == 'quarkusio/benchmarks' && ! endsWith(github.ref, '/main') && github.event_name == 'pull_request'

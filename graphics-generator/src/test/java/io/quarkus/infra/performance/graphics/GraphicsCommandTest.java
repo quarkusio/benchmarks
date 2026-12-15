@@ -183,6 +183,14 @@ public class GraphicsCommandTest {
     }
 
     @Test
+    @Launch({"src/test/resources/nested/results-latest-tuned.json", "target/test-output/explicit-latest"})
+    public void testLaunchWithExplicitLatestFile(LaunchResult result) {
+        // Named on its own, a latest file is still drawn, into a directory for its scenario
+        assertEquals(0, result.exitCode());
+        assertTrue(new File("target/test-output/explicit-latest/tuned/results-latest-tuned-throughput-for-all-light.svg").exists());
+    }
+
+    @Test
     @Launch({"src/test/resources", "target/test-output/directory"})
     public void testLaunchWithDirectory(LaunchResult result) {
         String output = result.getOutput();
@@ -205,6 +213,10 @@ public class GraphicsCommandTest {
         File image3 = new File(nestedDir, "data3-ootb-throughput-for-all-light.svg");
         assertTrue(image3.exists());
         assertTrue(new File(nestedDir, "data3-ootb-throughput-for-all-light.png").exists());
+
+        // The site serves the latest charts from the runs themselves, so the copies of the latest run are not drawn again
+        assertFalse(output.contains("results-latest-tuned.json"), "Copies of the latest run should be ignored: " + output);
+        assertFalse(new File("target/test-output/directory/nested/tuned").exists());
     }
 
     @Test

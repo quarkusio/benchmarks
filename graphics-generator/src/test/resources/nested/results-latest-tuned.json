@@ -1,0 +1,800 @@
+{
+  "timing": {
+    "start": "2025-11-18T22:28:52Z",
+    "stop": "2025-11-19T00:19:44Z"
+  },
+  "results": {
+    "quarkus3-jvm": {
+      "build": {
+        "timings": [
+          10.02,
+          13.08,
+          10.05
+        ],
+        "avBuildTime": 11.050000000000002
+      },
+      "startup": {
+        "timings": [
+          2831,
+          2834,
+          2844
+        ],
+        "avStartTime": 2836.3333333333335
+      },
+      "rss": {
+        "startup": [
+          238.1875,
+          238.8671875,
+          240.984375
+        ],
+        "firstRequest": [
+          272.25,
+          279.15625,
+          277.8359375
+        ],
+        "avStartupRss": 239.34635416666666,
+        "avFirstRequestRss": 276.4140625
+      },
+      "load": {
+        "throughput": [
+          18538.62,
+          18528.47,
+          18780.56
+        ],
+        "connectionErrors": [
+          0,
+          0,
+          0
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          751.53125,
+          716.609375,
+          741.7109375
+        ],
+        "throughputDensity": [
+          24.66779658197846,
+          25.855746026208493,
+          25.32059195904739
+        ],
+        "avThroughput": 18615.88333333333,
+        "avMaxRss": 736.6171875,
+        "maxThroughputDensity": 25.855746026208493,
+        "avConnectionErrors": 0,
+        "avRequestTimeouts": 0
+      }
+    },
+    "quarkus3-virtual": {
+      "build": {
+        "timings": [
+          10.93,
+          10.1,
+          10.15
+        ],
+        "avBuildTime": 10.3933333333333
+      },
+      "startup": {
+        "timings": [
+          2794,
+          2827,
+          2802
+        ],
+        "avStartTime": 2807.66666666667
+      },
+      "rss": {
+        "startup": [
+          243.01953125,
+          241.921875,
+          235.8671875
+        ],
+        "firstRequest": [
+          284.52734375,
+          284.36328125,
+          283.00390625
+        ],
+        "avStartupRss": 240.26953125,
+        "avFirstRequestRss": 283.96484375
+      },
+      "load": {
+        "throughput": [
+          23922.63,
+          24516.27,
+          23999.2
+        ],
+        "connectionErrors": [
+          0,
+          0,
+          0
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          678.92578125,
+          672.65625,
+          690.5
+        ],
+        "throughputDensity": [
+          35.2360017260723,
+          36.4469519163763,
+          34.756263577118
+        ],
+        "avThroughput": 24146.0333333333,
+        "avMaxRss": 680.694010416667,
+        "maxThroughputDensity": 36.4469519163763,
+        "avConnectionErrors": 0,
+        "avRequestTimeouts": 0
+      }
+    },
+    "quarkus3-native": {
+      "build": {
+        "timings": [
+          75.53,
+          75.35,
+          75.95
+        ],
+        "native": {
+          "rss": [
+            5.58,
+            5.61,
+            5.6
+          ],
+          "binarySize": 94.51
+        },
+        "avBuildTime": 75.61,
+        "avNativeRSS": 5.596666666666667,
+        "classCount": "22,152",
+        "fieldCount": "28,963",
+        "methodCount": "104,885",
+        "reflectionClassCount": "7,309",
+        "reflectionFieldCount": 234,
+        "reflectionMethodCount": "6,525"
+      },
+      "startup": {
+        "timings": [
+          66,
+          66,
+          66
+        ],
+        "avStartTime": 66
+      },
+      "rss": {
+        "startup": [
+          68.3671875,
+          68.3671875,
+          68.36328125
+        ],
+        "firstRequest": [
+          75.16796875,
+          75.1953125,
+          75.17578125
+        ],
+        "avStartupRss": 68.36588541666667,
+        "avFirstRequestRss": 75.1796875
+      },
+      "load": {
+        "throughput": [
+          9911.7,
+          9628.98,
+          9886.57
+        ],
+        "connectionErrors": [
+          0,
+          0,
+          0
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          151.953125,
+          159.73046875,
+          145.44921875
+        ],
+        "throughputDensity": [
+          65.22866838046274,
+          60.28267540534592,
+          67.97265798308044
+        ],
+        "avThroughput": 9809.083333333334,
+        "avMaxRss": 152.37760416666666,
+        "maxThroughputDensity": 67.97265798308044,
+        "avConnectionErrors": 0,
+        "avRequestTimeouts": 0
+      }
+    },
+    "spring3-jvm": {
+      "build": {
+        "timings": [
+          5.23,
+          5.16,
+          5.15
+        ],
+        "avBuildTime": 5.180000000000001
+      },
+      "startup": {
+        "timings": [
+          6118,
+          6138,
+          6088
+        ],
+        "avStartTime": 6114.666666666667
+      },
+      "rss": {
+        "startup": [
+          519.53125,
+          513.73046875,
+          517.25
+        ],
+        "firstRequest": [
+          533.9453125,
+          524.35546875,
+          526.9765625
+        ],
+        "avStartupRss": 516.8372395833334,
+        "avFirstRequestRss": 528.42578125
+      },
+      "load": {
+        "throughput": [
+          6823.93,
+          6868.21,
+          6845.06
+        ],
+        "connectionErrors": [
+          1998,
+          2021,
+          2019
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          716.78515625,
+          733.3515625,
+          718.68359375
+        ],
+        "throughputDensity": [
+          9.520188776928233,
+          9.365508101716221,
+          9.524441714723643
+        ],
+        "avThroughput": 6845.733333333334,
+        "avMaxRss": 722.9401041666666,
+        "maxThroughputDensity": 9.524441714723643,
+        "avConnectionErrors": 2012.6666666666667,
+        "avRequestTimeouts": 0
+      }
+    },
+    "spring3-virtual": {
+      "build": {
+        "timings": [
+          5.29,
+          5.22,
+          5.2
+        ],
+        "avBuildTime": 5.23666666666667
+      },
+      "startup": {
+        "timings": [
+          5972,
+          5916,
+          5985
+        ],
+        "avStartTime": 5957.66666666667
+      },
+      "rss": {
+        "startup": [
+          513.14453125,
+          503.44921875,
+          505.92578125
+        ],
+        "firstRequest": [
+          539.4296875,
+          514.86328125,
+          525.69921875
+        ],
+        "avStartupRss": 507.506510416667,
+        "avFirstRequestRss": 526.6640625
+      },
+      "load": {
+        "throughput": [
+          9886.37,
+          9799.91,
+          9897.07
+        ],
+        "connectionErrors": [
+          2886,
+          2883,
+          2899
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          702.66796875,
+          685.5,
+          697.98828125
+        ],
+        "throughputDensity": [
+          14.0697604554071,
+          14.2960029175784,
+          14.1794214399642
+        ],
+        "avThroughput": 9861.11666666667,
+        "avMaxRss": 695.385416666667,
+        "maxThroughputDensity": 14.2960029175784,
+        "avConnectionErrors": 2889.33333333333,
+        "avRequestTimeouts": 0
+      }
+    },
+    "spring3-jvm-aot": {
+      "build": {
+        "timings": [
+          10.68,
+          10.44,
+          10.49
+        ],
+        "avBuildTime": 10.536666666666667
+      },
+      "startup": {
+        "timings": [
+          5412,
+          5511,
+          5488
+        ],
+        "avStartTime": 5470.333333333333
+      },
+      "rss": {
+        "startup": [
+          499.03515625,
+          499.7890625,
+          488.59375
+        ],
+        "firstRequest": [
+          514.3515625,
+          511.1015625,
+          496.61328125
+        ],
+        "avStartupRss": 495.8059895833333,
+        "avFirstRequestRss": 507.35546875
+      },
+      "load": {
+        "throughput": [
+          6961.25,
+          7110.93,
+          6728.15
+        ],
+        "connectionErrors": [
+          2036,
+          2086,
+          1982
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          698.22265625,
+          704.48046875,
+          706.03515625
+        ],
+        "throughputDensity": [
+          9.969957201600044,
+          10.093863940071085,
+          9.529482973249605
+        ],
+        "avThroughput": 6933.443333333334,
+        "avMaxRss": 702.9127604166666,
+        "maxThroughputDensity": 10.093863940071085,
+        "avConnectionErrors": 2034.6666666666667,
+        "avRequestTimeouts": 0
+      }
+    },
+    "spring3-native": {
+      "build": {
+        "timings": [
+          103.47,
+          105.19,
+          104.24
+        ],
+        "native": {
+          "rss": [
+            8.11,
+            6.66,
+            7.24
+          ],
+          "binarySize": 158.96
+        },
+        "avBuildTime": 104.3,
+        "avNativeRSS": 7.336666666666666,
+        "classCount": "35,845",
+        "fieldCount": "50,923",
+        "methodCount": "170,861",
+        "reflectionClassCount": "11,887",
+        "reflectionFieldCount": "1,897",
+        "reflectionMethodCount": "13,167"
+      },
+      "startup": {
+        "timings": [
+          75,
+          86,
+          78
+        ],
+        "avStartTime": 79.66666666666667
+      },
+      "rss": {
+        "startup": [
+          186.51953125,
+          186.515625,
+          186.56640625
+        ],
+        "firstRequest": [
+          190.828125,
+          190.8359375,
+          190.87890625
+        ],
+        "avStartupRss": 186.53385416666666,
+        "avFirstRequestRss": 190.84765625
+      },
+      "load": {
+        "throughput": [
+          4404.97,
+          4480.28,
+          4397.44
+        ],
+        "connectionErrors": [
+          1292,
+          1330,
+          1304
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          216.45703125,
+          241.9765625,
+          238.41015625
+        ],
+        "throughputDensity": [
+          20.35032068287225,
+          18.515346915055048,
+          18.44485180148444
+        ],
+        "avThroughput": 4427.563333333333,
+        "avMaxRss": 232.28125,
+        "maxThroughputDensity": 20.35032068287225,
+        "avConnectionErrors": 1308.6666666666667,
+        "avRequestTimeouts": 0
+      }
+    },
+    "spring4-jvm": {
+      "build": {
+        "timings": [
+          5.88,
+          5.78,
+          5.87
+        ],
+        "avBuildTime": 5.843333333333334
+      },
+      "startup": {
+        "timings": [
+          6394,
+          6496,
+          6412
+        ],
+        "avStartTime": 6434
+      },
+      "rss": {
+        "startup": [
+          562.0390625,
+          569.203125,
+          562.5859375
+        ],
+        "firstRequest": [
+          572.453125,
+          578.234375,
+          575.85546875
+        ],
+        "avStartupRss": 564.609375,
+        "avFirstRequestRss": 575.5143229166666
+      },
+      "load": {
+        "throughput": [
+          7273.08,
+          7236.45,
+          7259.93
+        ],
+        "connectionErrors": [
+          2144,
+          2139,
+          2123
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          710.09375,
+          712.359375,
+          703.5859375
+        ],
+        "throughputDensity": [
+          10.242422215376491,
+          10.158426005132592,
+          10.318469447806438
+        ],
+        "avThroughput": 7256.486666666667,
+        "avMaxRss": 708.6796875,
+        "maxThroughputDensity": 10.318469447806438,
+        "avConnectionErrors": 2135.3333333333335,
+        "avRequestTimeouts": 0
+      }
+    },
+    "spring4-virtual": {
+      "build": {
+        "timings": [
+          5.95,
+          5.86,
+          5.95
+        ],
+        "avBuildTime": 5.92
+      },
+      "startup": {
+        "timings": [
+          6543,
+          6760,
+          6395
+        ],
+        "avStartTime": 6566
+      },
+      "rss": {
+        "startup": [
+          570.84375,
+          563.23828125,
+          568.3515625
+        ],
+        "firstRequest": [
+          590.26171875,
+          579.6484375,
+          598.07421875
+        ],
+        "avStartupRss": 567.477864583333,
+        "avFirstRequestRss": 589.328125
+      },
+      "load": {
+        "throughput": [
+          9917.92,
+          10297.51,
+          10000.07
+        ],
+        "connectionErrors": [
+          2901,
+          3006,
+          2940
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          689.19921875,
+          705.04296875,
+          684.39453125
+        ],
+        "throughputDensity": [
+          14.3904980304361,
+          14.6055069781873,
+          14.6115574327217
+        ],
+        "avThroughput": 10071.8333333333,
+        "avMaxRss": 692.87890625,
+        "maxThroughputDensity": 14.6115574327217,
+        "avConnectionErrors": 2949,
+        "avRequestTimeouts": 0
+      }
+    },
+    "spring4-jvm-aot": {
+      "build": {
+        "timings": [
+          12.68,
+          13.3,
+          12.92
+        ],
+        "avBuildTime": 12.966666666666667
+      },
+      "startup": {
+        "timings": [
+          6140,
+          6167,
+          5997
+        ],
+        "avStartTime": 6101.333333333333
+      },
+      "rss": {
+        "startup": [
+          571.4609375,
+          545.4140625,
+          549.640625
+        ],
+        "firstRequest": [
+          584.26171875,
+          558.5859375,
+          574.71875
+        ],
+        "avStartupRss": 555.5052083333334,
+        "avFirstRequestRss": 572.5221354166666
+      },
+      "load": {
+        "throughput": [
+          7412.28,
+          7294.1,
+          7236.29
+        ],
+        "connectionErrors": [
+          2173,
+          2142,
+          2124
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          706.09765625,
+          716.9140625,
+          710.5703125
+        ],
+        "throughputDensity": [
+          10.497528117237678,
+          10.174301749032857,
+          10.183777555440722
+        ],
+        "avThroughput": 7314.223333333334,
+        "avMaxRss": 711.1940104166666,
+        "maxThroughputDensity": 10.497528117237678,
+        "avConnectionErrors": 2146.3333333333335,
+        "avRequestTimeouts": 0
+      }
+    },
+    "spring4-native": {
+      "build": {
+        "timings": [
+          113.49,
+          114.04,
+          114.95
+        ],
+        "native": {
+          "rss": [
+            7.59,
+            7.21,
+            7.48
+          ],
+          "binarySize": 169.52
+        },
+        "avBuildTime": 114.16000000000001,
+        "avNativeRSS": 7.426666666666667,
+        "classCount": "37,853",
+        "fieldCount": "52,845",
+        "methodCount": "181,634",
+        "reflectionClassCount": "13,042",
+        "reflectionFieldCount": "4,650",
+        "reflectionMethodCount": "20,583"
+      },
+      "startup": {
+        "timings": [
+          139,
+          137,
+          136
+        ],
+        "avStartTime": 137.33333333333334
+      },
+      "rss": {
+        "startup": [
+          196.75390625,
+          196.74609375,
+          196.75390625
+        ],
+        "firstRequest": [
+          202.921875,
+          202.921875,
+          202.921875
+        ],
+        "avStartupRss": 196.75130208333334,
+        "avFirstRequestRss": 202.921875
+      },
+      "load": {
+        "throughput": [
+          4104.59,
+          4107.95,
+          4109.28
+        ],
+        "connectionErrors": [
+          1213,
+          1207,
+          1210
+        ],
+        "requestTimeouts": [
+          0,
+          0,
+          0
+        ],
+        "rss": [
+          246.3203125,
+          271.89453125,
+          258.3515625
+        ],
+        "throughputDensity": [
+          16.663627771258206,
+          15.108615760362042,
+          15.905767939762313
+        ],
+        "avThroughput": 4107.2733333333335,
+        "avMaxRss": 258.85546875,
+        "maxThroughputDensity": 16.663627771258206,
+        "avConnectionErrors": 1210,
+        "avRequestTimeouts": 0
+      }
+    }
+  },
+  "config": {
+    "jvm": {
+      "args": "-XX:+UseNUMA",
+      "memory": "-Xmx512m -Xms512m",
+      "graalvm": {
+        "version": "25.0.1-graalce"
+      },
+      "version": "25.0.1-tem"
+    },
+    "num_iterations": 3,
+    "quarkus": {
+      "build_config_args": "",
+      "native_build_options": "",
+      "version": "3.30.5"
+    },
+    "repo": {
+      "commit": "c1bb532fa33f6da12e8973ea04b7cb92adcd0557",
+      "branch": "main",
+      "scenario": "tuned",
+      "url": "https://github.com/quarkusio/spring-quarkus-perf-comparison.git"
+    },
+    "springboot3": {
+      "native_build_options": "",
+      "version": "3.5.9"
+    },
+    "springboot4": {
+      "native_build_options": "",
+      "version": "4.0.1"
+    },
+    "resources": {
+      "cpu": {
+        "app": "0-3",
+        "1st_request": "10",
+        "load_generator": "7-9",
+        "db": "4-6"
+      },
+      "app_cpus": 4
+    },
+    "profiler": {
+      "name": "none",
+      "events": "cpu"
+    }
+  }
+}

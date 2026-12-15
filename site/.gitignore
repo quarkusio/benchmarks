@@ -1,2 +1,4 @@
 target/
 node_modules/
+# Written by ChartCataloger before each build
+data/charts.json

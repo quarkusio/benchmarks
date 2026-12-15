@@ -1,0 +1,10 @@
+{
+  "config": {
+    "quarkus": {
+      "version": "3.38.2"
+    },
+    "repo": {
+      "scenario": "tuned"
+    }
+  }
+}

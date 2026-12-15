@@ -72,9 +72,13 @@ jobs:
 
       - name: Extract images artifact
         if: steps.check-images.outputs.images_changed == 'true'
+        id: extract
+        # The artifact holds the SVGs of the newest run (see graphics.yml), so they are compared with that run's
         run: |
-          rm -rf images/tuned
-          unzip -q images.zip -d images/tuned
+          RUN_DIR=$(ls -d images/spring-quarkus-perf-comparison/20*/ | sort | tail -1)
+          echo "run_dir=$RUN_DIR" >> $GITHUB_OUTPUT
+          rm -f "$RUN_DIR"*.svg
+          unzip -q images.zip -d "$RUN_DIR"
           rm images.zip
 
       - name: Push to temporary branch
@@ -82,9 +86,10 @@ jobs:
         id: push
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_DIR: ${{ steps.extract.outputs.run_dir }}
         run: |
-          # Stage all changes in images/tuned (including deletions)
-          git add -A images/tuned/
+          # Stage all changes in the run's charts (including deletions)
+          git add -A "$RUN_DIR"
           
           DIFF=$(git diff --cached --name-status)
           
@@ -95,21 +100,21 @@ jobs:
           
           # Added SVGs
           ADDED=$(echo "$DIFF" \
-            | grep -E '^A\s+images/tuned/.*\.svg' \
+            | grep -E "^A\s+${RUN_DIR}.*\.svg" \
             | awk '{print $2}')
           
           # Removed SVGs
           REMOVED=$(echo "$DIFF" \
-            | grep -E '^D\s+images/tuned/.*\.svg' \
+            | grep -E "^D\s+${RUN_DIR}.*\.svg" \
             | awk '{print $2}')
 
           # Renamed SVGs: old -> removed, new -> added
           RENAMED_OLD=$(echo "$DIFF" \
-            | grep -E '^R[0-9]*\s+images/tuned/.*\.svg\s+images/tuned/.*\.svg' \
+            | grep -E "^R[0-9]*\s+${RUN_DIR}.*\.svg\s+${RUN_DIR}.*\.svg" \
             | awk '{print $2}')
           
           RENAMED_NEW=$(echo "$DIFF" \
-            | grep -E '^R[0-9]*\s+images/tuned/.*\.svg\s+images/tuned/.*\.svg' \
+            | grep -E "^R[0-9]*\s+${RUN_DIR}.*\.svg\s+${RUN_DIR}.*\.svg" \
             | awk '{print $3}')
 
           # Merge lists and convert to comma-separated
