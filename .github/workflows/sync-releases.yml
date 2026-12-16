@@ -26,7 +26,7 @@ jobs:
   sync:
     name: "Sync releases from quarkus.io"
     runs-on: ubuntu-latest
-    if: github.repository == 'quarkusio/benchmarks'
+    if: github.repository == 'quarkusio/benchmarks' && github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@v7
       - name: Copy the release list
