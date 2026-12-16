@@ -1,0 +1,8 @@
+{
+  "config": {
+    "quarkus": {
+      "version": "3.32.4"
+    },
+    "repo": {}
+  }
+}
