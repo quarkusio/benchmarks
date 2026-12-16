@@ -79,6 +79,22 @@ class PngEncoderTest {
         assertEquals("meter", physicalSize.getAttribute("unitSpecifier"));
     }
 
+    @Test
+    void tagsPaletteImagesAsSrgb() throws IOException {
+        byte[] png = encode(image(2, 2, (x, y) -> x == 0 ? OPAQUE_WHITE : OPAQUE_BLACK));
+
+        assertEquals(PALETTE, colourType(png));
+        assertEquals(PngEncoder.SRGB_RENDERING_INTENT, metadataNode(png, "sRGB").getAttribute("renderingIntent"));
+    }
+
+    @Test
+    void tagsRgbImagesAsSrgb() throws IOException {
+        byte[] png = encode(image(64, 64, (x, y) -> OPAQUE_BLACK | (y * 64 + x)));
+
+        assertEquals(RGB, colourType(png));
+        assertEquals(PngEncoder.SRGB_RENDERING_INTENT, metadataNode(png, "sRGB").getAttribute("renderingIntent"));
+    }
+
     private static BufferedImage image(int width, int height, IntBinaryOperator colourAt) {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < height; y++) {

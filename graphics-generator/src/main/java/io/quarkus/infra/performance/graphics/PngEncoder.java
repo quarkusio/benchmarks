@@ -1,14 +1,11 @@
 package io.quarkus.infra.performance.graphics;
 
-import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.awt.image.IndexColorModel;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -40,6 +37,9 @@ public final class PngEncoder {
     // PNG records resolution per metre, not per inch
     static final int PIXELS_PER_METRE = (int) Math.round(DOTS_PER_INCH / METRES_PER_INCH);
 
+    /** The rendering intent Batik wrote in its sRGB chunk (value 0). */
+    static final String SRGB_RENDERING_INTENT = "Perceptual";
+
     private PngEncoder() {
     }
 
@@ -67,6 +67,10 @@ public final class PngEncoder {
         physicalSize.setAttribute("unitSpecifier", "meter");
         IIOMetadataNode root = new IIOMetadataNode(PNG_METADATA_FORMAT);
         root.appendChild(physicalSize);
+        // Batik tagged its output as sRGB; without the chunk, viewers have to guess how to interpret the RGB values
+        IIOMetadataNode srgb = new IIOMetadataNode("sRGB");
+        srgb.setAttribute("renderingIntent", SRGB_RENDERING_INTENT);
+        root.appendChild(srgb);
         metadata.mergeTree(PNG_METADATA_FORMAT, root);
         return metadata;
     }
@@ -76,11 +80,12 @@ public final class PngEncoder {
         int width = image.getWidth();
         int height = image.getHeight();
         int[] argb = image.getRGB(0, 0, width, height, null, 0, width);
-        boolean opaque = Arrays.stream(argb).allMatch(pixel -> new Color(pixel, true).getAlpha() == OPAQUE);
+        boolean opaque = isOpaque(argb);
 
-        Optional<Map<Integer, Integer>> palette = palette(argb);
-        if (palette.isPresent()) {
-            return toIndexed(argb, width, height, palette.get(), opaque);
+        Map<Integer, Integer> palette = new HashMap<>();
+        byte[] indices = indexColours(argb, palette);
+        if (indices != null) {
+            return toIndexed(indices, width, height, palette, opaque);
         }
         BufferedImage reduced = new BufferedImage(width, height,
                 opaque ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB);
@@ -88,19 +93,45 @@ public final class PngEncoder {
         return reduced;
     }
 
-    /** Maps each distinct colour to its palette index, or is empty if there are too many colours for a palette. */
-    private static Optional<Map<Integer, Integer>> palette(int[] argb) {
-        Map<Integer, Integer> palette = new HashMap<>();
+    private static boolean isOpaque(int[] argb) {
         for (int pixel : argb) {
-            palette.putIfAbsent(pixel, palette.size());
-            if (palette.size() > MAX_PALETTE_SIZE) {
-                return Optional.empty();
+            if (pixel >>> 24 != OPAQUE) {
+                return false;
             }
         }
-        return Optional.of(palette);
+        return true;
     }
 
-    private static BufferedImage toIndexed(int[] argb, int width, int height, Map<Integer, Integer> palette,
+    /**
+     * Fills the palette with each distinct colour's index, and returns the index of every pixel, or null if there are
+     * too many colours for a palette. The previous pixel is remembered, because charts have long runs of one colour.
+     */
+    private static byte[] indexColours(int[] argb, Map<Integer, Integer> palette) {
+        byte[] indices = new byte[argb.length];
+        int previousPixel = 0;
+        byte previousIndex = 0;
+        boolean hasPrevious = false;
+        for (int i = 0; i < argb.length; i++) {
+            int pixel = argb[i];
+            if (!hasPrevious || pixel != previousPixel) {
+                Integer index = palette.get(pixel);
+                if (index == null) {
+                    if (palette.size() == MAX_PALETTE_SIZE) {
+                        return null;
+                    }
+                    index = palette.size();
+                    palette.put(pixel, index);
+                }
+                previousPixel = pixel;
+                previousIndex = (byte) index.intValue();
+                hasPrevious = true;
+            }
+            indices[i] = previousIndex;
+        }
+        return indices;
+    }
+
+    private static BufferedImage toIndexed(byte[] indices, int width, int height, Map<Integer, Integer> palette,
             boolean opaque) {
         int size = palette.size();
         byte[] r = new byte[size];
@@ -108,11 +139,10 @@ public final class PngEncoder {
         byte[] b = new byte[size];
         byte[] a = new byte[size];
         palette.forEach((pixel, index) -> {
-            Color colour = new Color(pixel, true);
-            r[index] = (byte) colour.getRed();
-            g[index] = (byte) colour.getGreen();
-            b[index] = (byte) colour.getBlue();
-            a[index] = (byte) colour.getAlpha();
+            r[index] = (byte) (pixel >> 16);
+            g[index] = (byte) (pixel >> 8);
+            b[index] = (byte) pixel.intValue();
+            a[index] = (byte) (pixel >>> 24);
         });
 
         // Without an alpha array there's no tRNS chunk, which is what we want for opaque images
@@ -120,9 +150,7 @@ public final class PngEncoder {
                 ? new IndexColorModel(PALETTE_BITS, size, r, g, b)
                 : new IndexColorModel(PALETTE_BITS, size, r, g, b, a);
         BufferedImage indexed = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_INDEXED, colourModel);
-
-        int[] indices = Arrays.stream(argb).map(palette::get).toArray();
-        indexed.getRaster().setPixels(0, 0, width, height, indices);
+        indexed.getRaster().setDataElements(0, 0, width, height, indices);
         return indexed;
     }
 }
