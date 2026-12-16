@@ -5,7 +5,7 @@ layout: base
 <div class="grid-wrapper chart-index">
   <div class="grid__item width-12-12">
     <h1>{=page.data.heading}</h1>
-    <p class="chart-index__summary">{=page.data.summary}</p>
+    <p class="chart-index__summary">{=page.data.summary} This is the raw data. For an overview of the methodology, see <a href="https://quarkus.io/guides/performance-measure/">how we measure performance</a>.</a></p>
 
     <nav class="chart-index__nav" aria-label="Other versions">
       {#for sibling in page.data.siblings}

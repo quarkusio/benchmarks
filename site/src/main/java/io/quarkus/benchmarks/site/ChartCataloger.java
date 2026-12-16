@@ -158,7 +158,7 @@ public final class ChartCataloger {
         String summary = fallback
                 ? "There is no %s run on Quarkus %s yet, so these charts are from the newest run on an older version: Quarkus %s, on %s."
                         .formatted(alias.scenario(), alias.name(), run.version(), run.id())
-                : "These charts are from the %s run on Quarkus %s, on %s.".formatted(alias.scenario(), run.version(), run.id());
+                : "These charts are from the %s run on Quarkus %s, started on %s.".formatted(alias.scenario(), run.version(), run.id());
 
         return new AliasPage(alias.directory(), link, "%s (%s, %s)".formatted(alias.benchmark(), alias.scenario(), described),
                 "%s: %s".formatted(alias.benchmark(), described), summary, alias.benchmark(), alias.scenario(),
