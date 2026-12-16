@@ -46,10 +46,44 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A push that changes the aliases' settings and also changes what Generate graphics reacts to would otherwise publish the
+  # new selection with the old charts. Generate graphics starts too, and its workflow_run deploys once the new charts exist.
+  plan:
+    name: Decide whether to deploy now
+    # A failed Generate graphics run must not deploy: the charts on main could be older than the aliases' settings. Fix it and
+    # run this workflow by hand. (The jobs after this one are skipped when it is.)
+    if: >-
+      github.repository == 'quarkusio/benchmarks'
+      && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.plan.outputs.deploy }}
+    steps:
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          deploy=true
+          if [[ "$EVENT" == "push" ]]; then
+            # Keep in step with the paths of the push trigger in graphics.yml
+            if gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" --jq '.files[].filename' \
+                | grep -qE '^(graphics-generator/|results/|\.github/workflows/)'; then
+              echo "This push also starts Generate graphics, whose run deploys the site once the charts are ready"
+              deploy=false
+            fi
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
   # Build job
   assemble:
     name: Publish all images
-    if: github.repository == 'quarkusio/benchmarks'
+    needs: plan
+    if: needs.plan.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -71,11 +105,14 @@ jobs:
         # of a run's charts.
         # Pull request previews leave the charts out, so they leave out the aliases too.
         working-directory: site
-        env:
-          BENCHMARKS_ALIASES_ENABLED: ${{ github.event_name != 'pull_request' }}
-        run: QUARKUS_ROQ_GENERATOR_BATCH=true mvn -B package quarkus:run
+        # Pull requests use the preview profile (site/config/application.properties), which turns the aliases off. The tests
+        # catalogue their own sample runs, with their own profile, so they still have aliases to test.
+        run: QUARKUS_ROQ_GENERATOR_BATCH=true mvn -B package quarkus:run ${{ github.event_name == 'pull_request' && '-Dbenchmarks.profile=preview' || '' }}
 
       # Deployment
+      - name: Test the check of the generated site
+        if: github.event_name != 'pull_request'
+        run: .github/scripts/check-generated-site-test.sh
       - name: Check the generated site
         if: github.event_name != 'pull_request'
         # Every alias's chart copies must have been written. The URLs themselves are tested by the
