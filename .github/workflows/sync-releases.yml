@@ -1,0 +1,58 @@
+# Keeps site/data/releases.yaml in step with the Quarkus release list on quarkus.io.
+# The site uses it to decide which chart aliases (3.40, latest-lts, ...) exist and what they fall back to.
+# When the list changes, the copy is committed through a pull request, as the generated charts are,
+# and the site is rebuilt so the aliases follow.
+#
+# TODO: it would be better for the quarkus.io theme (quarkus-website-theme) to ship the release data, so that sites
+# using the theme get it without a sync job of their own. For that to work, quarkusio.github.io needs to keep its data
+# in a directory with the standard Roq name (data/) rather than the Jekyll one (_data/).
+name: Sync Quarkus releases
+
+on:
+  schedule:
+    - cron: '47 5 * * *' # daily; quarkus.io itself syncs every 12 hours
+  workflow_dispatch:
+
+concurrency:
+  group: git-operations
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  sync:
+    name: "Sync releases from quarkus.io"
+    runs-on: ubuntu-latest
+    if: github.repository == 'quarkusio/benchmarks' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v7
+      - name: Copy the release list
+        run: .github/scripts/sync-releases.sh
+      - name: Commit via PR and rebuild the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- site/data/releases.yaml; then
+            echo "Release list unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          BRANCH_NAME="sync-releases/run-${{ github.run_number }}"
+          git checkout -b "$BRANCH_NAME"
+          git commit -m "Sync Quarkus releases (from ${{ github.workflow }} run # ${{ github.run_number }})" -- site/data/releases.yaml
+          git push origin "$BRANCH_NAME"
+
+          PR_URL=$(gh pr create \
+            --title "Sync Quarkus releases (from ${{ github.workflow }} run # ${{ github.run_number }})" \
+            --body "Release list from https://github.com/quarkusio/quarkusio.github.io/blob/main/_data/releases.yaml, synced by [${{ github.workflow }} run # ${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})." \
+            --label "Generated Resources" \
+            --base main)
+          gh pr merge --merge --delete-branch "$PR_URL"
+
+          # A merge made with the workflow token does not trigger other workflows, so the deployment is started explicitly
+          gh workflow run static.yml --ref main

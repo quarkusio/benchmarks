@@ -1,0 +1,312 @@
+# Synced from https://github.com/quarkusio/quarkusio.github.io/blob/main/_data/releases.yaml
+# by .github/workflows/sync-releases.yml. Do not edit by hand: changes are overwritten.
+releases:
+  - version: "4.3"
+    lts: true
+    upcoming: true
+  - version: "4.2"
+    lts: false
+    upcoming: true
+  - version: "4.1"
+    lts: false
+    upcoming: true
+  - version: "4.0"
+    lts: false
+    upcoming: true
+  - version: "3.40"
+    lts: true
+    upcoming: false
+  - version: "3.39"
+    lts: false
+    upcoming: false
+  - version: "3.38"
+    lts: false
+    upcoming: false
+  - version: "3.37"
+    lts: false
+    upcoming: false
+  - version: "3.36"
+    lts: false
+    upcoming: false
+  - version: "3.35"
+    lts: false
+    upcoming: false
+  - version: "3.34"
+    lts: false
+    upcoming: false
+  - version: "3.33"
+    lts: true
+    upcoming: false
+  - version: "3.32"
+    lts: false
+    upcoming: false
+  - version: "3.31"
+    lts: false
+    upcoming: false
+  - version: "3.30"
+    lts: false
+    upcoming: false
+  - version: "3.29"
+    lts: false
+    upcoming: false
+  - version: "3.28"
+    lts: false
+    upcoming: false
+  - version: "3.27"
+    lts: true
+    upcoming: false
+  - version: "3.26"
+    lts: false
+    upcoming: false
+  - version: "3.25"
+    lts: false
+    upcoming: false
+  - version: "3.24"
+    lts: false
+    upcoming: false
+  - version: "3.23"
+    lts: false
+    upcoming: false
+  - version: "3.22"
+    lts: false
+    upcoming: false
+  - version: "3.21"
+    lts: false
+    upcoming: false
+  - version: "3.20"
+    lts: true
+    upcoming: false
+  - version: "3.19"
+    lts: false
+    upcoming: false
+  - version: "3.18"
+    lts: false
+    upcoming: false
+  - version: "3.17"
+    lts: false
+    upcoming: false
+  - version: "3.16"
+    lts: false
+    upcoming: false
+  - version: "3.15"
+    lts: true
+    upcoming: false
+  - version: "3.14"
+    lts: false
+    upcoming: false
+  - version: "3.13"
+    lts: false
+    upcoming: false
+  - version: "3.12"
+    lts: false
+    upcoming: false
+  - version: "3.11"
+    lts: false
+    upcoming: false
+  - version: "3.10"
+    lts: false
+    upcoming: false
+  - version: "3.9"
+    lts: false
+    upcoming: false
+  - version: "3.8"
+    lts: true
+    upcoming: false
+  - version: "3.7"
+    lts: false
+    upcoming: false
+  - version: "3.6"
+    lts: false
+    upcoming: false
+  - version: "3.5"
+    lts: false
+    upcoming: false
+  - version: "3.4"
+    lts: false
+    upcoming: false
+  - version: "3.3"
+    lts: false
+    upcoming: false
+  - version: "3.2"
+    lts: true
+    upcoming: false
+  - version: "3.1"
+    lts: false
+    upcoming: false
+  - version: "3.0"
+    lts: false
+    upcoming: false
+  - version: "2.16"
+    lts: true
+    upcoming: false
+  - version: "2.15"
+    lts: false
+    upcoming: false
+  - version: "2.14"
+    lts: false
+    upcoming: false
+  - version: "2.13"
+    lts: true
+    upcoming: false
+  - version: "2.12"
+    lts: false
+    upcoming: false
+  - version: "2.11"
+    lts: false
+    upcoming: false
+  - version: "2.10"
+    lts: false
+    upcoming: false
+  - version: "2.9"
+    lts: false
+    upcoming: false
+  - version: "2.8"
+    lts: false
+    upcoming: false
+  - version: "2.7"
+    lts: true
+    upcoming: false
+  - version: "2.6"
+    lts: false
+    upcoming: false
+  - version: "2.5"
+    lts: false
+    upcoming: false
+  - version: "2.4"
+    lts: false
+    upcoming: false
+  - version: "2.3"
+    lts: false
+    upcoming: false
+  - version: "2.2"
+    lts: false
+    upcoming: false
+  - version: "2.1"
+    lts: false
+    upcoming: false
+  - version: "2.0"
+    lts: false
+    upcoming: false
+  - version: "1.13"
+    lts: false
+    upcoming: false
+  - version: "1.12"
+    lts: false
+    upcoming: false
+  - version: "1.11"
+    lts: false
+    upcoming: false
+  - version: "1.10"
+    lts: false
+    upcoming: false
+  - version: "1.9"
+    lts: false
+    upcoming: false
+  - version: "1.8"
+    lts: false
+    upcoming: false
+  - version: "1.7"
+    lts: false
+    upcoming: false
+  - version: "1.6"
+    lts: false
+    upcoming: false
+  - version: "1.5"
+    lts: false
+    upcoming: false
+  - version: "1.4"
+    lts: false
+    upcoming: false
+  - version: "1.3"
+    lts: false
+    upcoming: false
+  - version: "1.2"
+    lts: false
+    upcoming: false
+  - version: "1.1"
+    lts: false
+    upcoming: false
+  - version: "1.0"
+    lts: false
+    upcoming: false
+  - version: "0.28"
+    lts: false
+    upcoming: false
+  - version: "0.27"
+    lts: false
+    upcoming: false
+  - version: "0.26"
+    lts: false
+    upcoming: false
+  - version: "0.25"
+    lts: false
+    upcoming: false
+  - version: "0.24"
+    lts: false
+    upcoming: false
+  - version: "0.23"
+    lts: false
+    upcoming: false
+  - version: "0.22"
+    lts: false
+    upcoming: false
+  - version: "0.21"
+    lts: false
+    upcoming: false
+  - version: "0.20"
+    lts: false
+    upcoming: false
+  - version: "0.19"
+    lts: false
+    upcoming: false
+  - version: "0.18"
+    lts: false
+    upcoming: false
+  - version: "0.17"
+    lts: false
+    upcoming: false
+  - version: "0.16"
+    lts: false
+    upcoming: false
+  - version: "0.15"
+    lts: false
+    upcoming: false
+  - version: "0.14"
+    lts: false
+    upcoming: false
+  - version: "0.13"
+    lts: false
+    upcoming: false
+  - version: "0.12"
+    lts: false
+    upcoming: false
+  - version: "0.11"
+    lts: false
+    upcoming: false
+  - version: "0.10"
+    lts: false
+    upcoming: false
+  - version: "0.9"
+    lts: false
+    upcoming: false
+  - version: "0.8"
+    lts: false
+    upcoming: false
+  - version: "0.7"
+    lts: false
+    upcoming: false
+  - version: "0.6"
+    lts: false
+    upcoming: false
+  - version: "0.5"
+    lts: false
+    upcoming: false
+  - version: "0.4"
+    lts: false
+    upcoming: false
+  - version: "0.3"
+    lts: false
+    upcoming: false
+  - version: "0.2"
+    lts: false
+    upcoming: false
