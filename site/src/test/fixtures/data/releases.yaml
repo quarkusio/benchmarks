@@ -1,0 +1,23 @@
+# A small release list for the tests: one upcoming minor, two LTS releases
+releases:
+  - version: "4.0"
+    lts: false
+    upcoming: true
+  - version: "3.40"
+    lts: true
+    upcoming: false
+  - version: "3.39"
+    lts: false
+    upcoming: false
+  - version: "3.38"
+    lts: false
+    upcoming: false
+  - version: "3.34"
+    lts: false
+    upcoming: false
+  - version: "3.33"
+    lts: true
+    upcoming: false
+  - version: "3.32"
+    lts: false
+    upcoming: false

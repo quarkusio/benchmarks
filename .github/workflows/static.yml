@@ -10,11 +10,24 @@ on:
       - completed
     branches: ["main"]
 
+  # A change to which runs the aliases serve takes effect without waiting for the next Generate graphics run: the
+  # settings (benchmarks.exclude, such as to roll back a bad run) and the release list. Other site changes are tested by
+  # their pull request, and go live with the next one.
+  # (A merge made with the workflow token starts nothing, so the release sync starts this workflow itself.)
+  push:
+    branches: ["main"]
+    paths:
+      - 'site/config/application.properties'
+      - 'site/data/releases.yaml'
+
   pull_request:
     branches:
       - main
     paths:
       - 'site/**'
+      # The release sync's pull requests are made and merged by the bot, and a pull request run for them waits for approval
+      # as the bot is not a collaborator. The push trigger above and the sync's own dispatch deploy the change instead.
+      - '!site/data/releases.yaml'
       - '.github/workflows/static.yml'
       - '.github/workflows/site-preview.yml'
 
@@ -33,10 +46,49 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A push that changes the aliases' settings and also changes what Generate graphics reacts to would otherwise publish the
+  # new selection with the old charts. Generate graphics starts too, and its workflow_run deploys once the new charts exist.
+  plan:
+    name: Decide whether to deploy now
+    # A failed Generate graphics run must not deploy: the charts on main could be older than the aliases' settings. Fix it and
+    # run this workflow by hand. (The jobs after this one are skipped when it is.)
+    if: >-
+      github.repository == 'quarkusio/benchmarks'
+      && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      deploy: ${{ steps.plan.outputs.deploy }}
+    steps:
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          deploy=true
+          if [[ "$EVENT" == "push" ]]; then
+            # If the comparison fails, so does the job (a failed call must not look like "no charts changed", which would deploy
+            # before the new charts are ready). The files are read into a variable first, as a pipe would hide the failure.
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" --jq '.files[].filename') || {
+              echo "Could not list the files changed by this push, so cannot tell whether Generate graphics also starts" >&2
+              exit 1
+            }
+            # Keep in step with the paths of the push trigger in graphics.yml
+            if grep -qE '^(graphics-generator/|results/|\.github/workflows/)' <<< "$files"; then
+              echo "This push also starts Generate graphics, whose run deploys the site once the charts are ready"
+              deploy=false
+            fi
+          fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
   # Build job
   assemble:
     name: Publish all images
-    if: github.repository == 'quarkusio/benchmarks'
+    needs: plan
+    if: needs.plan.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -53,21 +105,30 @@ jobs:
           cache: maven
           cache-dependency-path: site/pom.xml
       - name: Generate the site with Roq
-        # Pages, menus and the 404 come from site/ (Roq, with the quarkus.io theme)
+        # Pages, menus and the 404 come from site/ (Roq, with the quarkus.io theme), as do the charts: the site only holds
+        # the chart aliases (spring-quarkus-perf-comparison/tuned/latest/, .../3.40/, and the old latest URLs), each a copy
+        # of a run's charts.
+        # Pull request previews leave the charts out, so they leave out the aliases too.
         working-directory: site
-        run: QUARKUS_ROQ_GENERATOR_BATCH=true mvn -B package quarkus:run -DskipTests
+        # Pull requests use the preview profile (site/config/application.properties), which turns the aliases off. The tests
+        # catalogue their own sample runs, with their own profile, so they still have aliases to test.
+        run: QUARKUS_ROQ_GENERATOR_BATCH=true mvn -B package quarkus:run ${{ github.event_name == 'pull_request' && '-Dbenchmarks.profile=preview' || '' }}
 
       # Deployment
-      - name: Add the generated charts
+      - name: Test the check of the generated site
         if: github.event_name != 'pull_request'
-        # The charts are served from the same URLs they always have been, so they are copied as they are
-        run: cp -r images/. site/target/roq/
+        run: .github/scripts/check-generated-site-test.sh
+      - name: Check the generated site
+        if: github.event_name != 'pull_request'
+        # Every alias's chart copies must have been written. The URLs themselves are tested by the
+        # site's tests, which run in the build above.
+        run: .github/scripts/check-generated-site.sh site/target/roq site/data/charts.json
       - name: Upload static files as artifact
         if: github.event_name != 'pull_request'
         id: deployment
         uses: actions/upload-pages-artifact@v5
-        # At some point, the directory size will exceed the 1GB official limit and 10GB unofficial limit, and we will have to be more selective about what's included
-        # (the graphics generator workflow might be where we want to do the discrimination)
+        # Pages sites are limited to 1 GB. Every alias is a full copy of a run's charts (about 30 MB per scenario),
+        # so benchmarks.aliases.min-version in site/config/application.properties bounds how many there are.
         with:
           path: ./site/target/roq/
 

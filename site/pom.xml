@@ -13,6 +13,8 @@
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
         <quarkus.platform.version>3.38.3</quarkus.platform.version>
         <roq.version>2.2.1</roq.version>
+        <!-- -DskipTests also skips preparing the tests' data -->
+        <skipTests>false</skipTests>
     </properties>
 
     <dependencyManagement>
@@ -46,10 +48,83 @@
             <artifactId>quarkus-website-theme</artifactId>
             <version>1.0.0-SNAPSHOT</version>
         </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-junit</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <plugin>
+                <!-- The tests' data directory: the sample release list, and the site's own data it needs to render -->
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>test-data</id>
+                        <phase>process-test-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <outputDirectory>${project.build.directory}/test-data</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>src/test/fixtures/data</directory>
+                                </resource>
+                                <resource>
+                                    <directory>data</directory>
+                                    <excludes>
+                                        <exclude>releases.yaml</exclude>
+                                        <exclude>charts.json</exclude>
+                                    </excludes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- Writes data/charts.json, the chart aliases, before Quarkus builds the site from it (see ChartCataloger) -->
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>chart-cataloger</id>
+                        <phase>process-classes</phase>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <mainClass>io.quarkus.benchmarks.site.ChartCataloger</mainClass>
+                            <arguments>
+                                <argument>${project.basedir}</argument>
+                                <argument>data/charts.json</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- The same for the tests, from the sample runs in src/test/fixtures (see ChartUrlsTest) -->
+                        <id>chart-cataloger-test</id>
+                        <phase>process-test-classes</phase>
+                        <goals>
+                            <goal>java</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${skipTests}</skip>
+                            <mainClass>io.quarkus.benchmarks.site.ChartCataloger</mainClass>
+                            <arguments>
+                                <argument>${project.basedir}</argument>
+                                <argument>target/test-data/charts.json</argument>
+                                <argument>benchmarks.profile=test</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>${quarkus.platform.group-id}</groupId>
                 <artifactId>quarkus-maven-plugin</artifactId>

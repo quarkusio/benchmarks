@@ -36,6 +36,17 @@ jobs:
         run: |
           echo "id=$(<pr_number)" >> $GITHUB_OUTPUT
           rm pr_number
+          # The run whose images were uploaded (absent if there were none). It comes from a pull request's build, so it is
+          # checked before it is used in file paths.
+          RUN_ID=""
+          if [ -f run_id ]; then
+            CANDIDATE=$(head -n1 run_id | tr -d '\r\n')
+            if [[ "$CANDIDATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}Z|_[0-9]{2}-[0-9]{2}-[0-9]{2})$ ]]; then
+              RUN_ID="$CANDIDATE"
+            fi
+            rm run_id
+          fi
+          echo "run_id=$RUN_ID" >> $GITHUB_OUTPUT
 
       - name: Download images artifact
         id: download-images
@@ -50,7 +61,14 @@ jobs:
       - name: Check if images artifact existed for download
         id: check-images
         run: |
-          if [ "${{ steps.download-images.outcome }}" == "success" ]; then
+          RUN_DIR="images/spring-quarkus-perf-comparison/${{ steps.pr.outputs.run_id }}/"
+          if [ "${{ steps.download-images.outcome }}" == "success" ] \
+              && { [ -z "${{ steps.pr.outputs.run_id }}" ] || [ ! -d "$RUN_DIR" ]; }; then
+            # The images are of a run this checkout does not have (or the run was not recorded), so they cannot be compared
+            echo "images_changed=false" >> $GITHUB_OUTPUT
+            echo "comparison_skipped=true" >> $GITHUB_OUTPUT
+            echo "Images artifact found, but run '${{ steps.pr.outputs.run_id }}' is not in the default branch's images"
+          elif [ "${{ steps.download-images.outcome }}" == "success" ]; then
             echo "images_changed=true" >> $GITHUB_OUTPUT
             echo "Images artifact found"
           else
@@ -72,9 +90,15 @@ jobs:
 
       - name: Extract images artifact
         if: steps.check-images.outputs.images_changed == 'true'
+        id: extract
+        # The artifact holds the SVGs of the run in run_id (see graphics.yml), so they are compared with that same run's
+        env:
+          RUN_ID: ${{ steps.pr.outputs.run_id }}
         run: |
-          rm -rf images/tuned
-          unzip -q images.zip -d images/tuned
+          RUN_DIR="images/spring-quarkus-perf-comparison/$RUN_ID/"
+          echo "run_dir=$RUN_DIR" >> $GITHUB_OUTPUT
+          rm -f "$RUN_DIR"*.svg
+          unzip -q images.zip -d "$RUN_DIR"
           rm images.zip
 
       - name: Push to temporary branch
@@ -82,9 +106,10 @@ jobs:
         id: push
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_DIR: ${{ steps.extract.outputs.run_dir }}
         run: |
-          # Stage all changes in images/tuned (including deletions)
-          git add -A images/tuned/
+          # Stage all changes in the run's charts (including deletions)
+          git add -A "$RUN_DIR"
           
           DIFF=$(git diff --cached --name-status)
           
@@ -95,21 +120,21 @@ jobs:
           
           # Added SVGs
           ADDED=$(echo "$DIFF" \
-            | grep -E '^A\s+images/tuned/.*\.svg' \
+            | grep -E "^A\s+${RUN_DIR}.*\.svg" \
             | awk '{print $2}')
           
           # Removed SVGs
           REMOVED=$(echo "$DIFF" \
-            | grep -E '^D\s+images/tuned/.*\.svg' \
+            | grep -E "^D\s+${RUN_DIR}.*\.svg" \
             | awk '{print $2}')
 
           # Renamed SVGs: old -> removed, new -> added
           RENAMED_OLD=$(echo "$DIFF" \
-            | grep -E '^R[0-9]*\s+images/tuned/.*\.svg\s+images/tuned/.*\.svg' \
+            | grep -E "^R[0-9]*\s+${RUN_DIR}.*\.svg\s+${RUN_DIR}.*\.svg" \
             | awk '{print $2}')
           
           RENAMED_NEW=$(echo "$DIFF" \
-            | grep -E '^R[0-9]*\s+images/tuned/.*\.svg\s+images/tuned/.*\.svg' \
+            | grep -E "^R[0-9]*\s+${RUN_DIR}.*\.svg\s+${RUN_DIR}.*\.svg" \
             | awk '{print $3}')
 
           # Merge lists and convert to comma-separated
@@ -226,8 +251,17 @@ jobs:
             ${{ steps.svgs_removed_md.outputs.svgs_removed_md }}
           pr-number: ${{ steps.pr.outputs.id }}
 
+      - name: Update PR status comment when the comparison was skipped
+        if: steps.check-images.outputs.comparison_skipped == 'true'
+        uses: quarkusio/action-helpers@main
+        with:
+          action: maintain-one-comment
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          body: The images for this PR were not compared, as they are for a benchmark run that is not in the default branch's images yet (or the run was not recorded).
+          pr-number: ${{ steps.pr.outputs.id }}
+
       - name: Update PR status comment with absence of link
-        if: steps.check-images.outputs.images_changed == 'false'
+        if: steps.check-images.outputs.images_changed == 'false' && steps.check-images.outputs.comparison_skipped != 'true'
         uses: quarkusio/action-helpers@main
         with:
           action: maintain-one-comment
