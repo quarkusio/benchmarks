@@ -1,5 +1,6 @@
 package io.quarkus.infra.performance.graphics;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.StringReader;
 import java.nio.file.Files;
@@ -11,7 +12,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import org.apache.batik.transcoder.TranscoderException;
 import org.apache.batik.transcoder.TranscoderInput;
 import org.apache.batik.transcoder.TranscoderOutput;
-import org.apache.batik.transcoder.image.PNGTranscoder;
+import org.apache.batik.transcoder.image.ImageTranscoder;
 
 import io.quarkus.logging.Log;
 
@@ -23,8 +24,24 @@ public class PngExporter {
   private static final Pattern FONT_FACE_PATTERN = Pattern.compile(
       "@font-face\\s*\\{[^}]*\\}", Pattern.DOTALL);
 
-  private final PNGTranscoder pngTranscoder = new PNGTranscoder();
-  
+  /**
+   * Renders like Batik's PNGTranscoder, but hands the image back instead of encoding it. Batik's encoder always
+   * writes 32-bit RGBA with weak compression; PngEncoder writes the same pixels in about half the space.
+   */
+  private static final class RenderingTranscoder extends ImageTranscoder {
+    private BufferedImage image;
+
+    @Override
+    public BufferedImage createImage(int width, int height) {
+      return new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+    }
+
+    @Override
+    public void writeImage(BufferedImage image, TranscoderOutput output) {
+      this.image = image;
+    }
+  }
+
   public void exportAsPng(Path svgFile) {
     if ((svgFile != null) && Files.isRegularFile(svgFile)) {
       Log.debugf("Exporting %s as PNG", svgFile);
@@ -37,10 +54,10 @@ public class PngExporter {
         var transcoderInput = new TranscoderInput(new StringReader(sanitized));
         transcoderInput.setURI(svgFile.toUri().toString());
 
-        var transcoderOutput = new TranscoderOutput(pngOutputStream);
-        transcoderOutput.setURI(pngFile.toUri().toString());
-
-        this.pngTranscoder.transcode(transcoderInput, transcoderOutput);
+        // A new transcoder each time, since it keeps the rendered image as state
+        var transcoder = new RenderingTranscoder();
+        transcoder.transcode(transcoderInput, new TranscoderOutput());
+        PngEncoder.write(transcoder.image, pngOutputStream);
       }
       catch (TranscoderException | IOException e) {
         throw new ExportException(e);
