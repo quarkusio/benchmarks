@@ -70,9 +70,14 @@ jobs:
         run: |
           deploy=true
           if [[ "$EVENT" == "push" ]]; then
+            # If the comparison fails, so does the job (a failed call must not look like "no charts changed", which would deploy
+            # before the new charts are ready). The files are read into a variable first, as a pipe would hide the failure.
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" --jq '.files[].filename') || {
+              echo "Could not list the files changed by this push, so cannot tell whether Generate graphics also starts" >&2
+              exit 1
+            }
             # Keep in step with the paths of the push trigger in graphics.yml
-            if gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" --jq '.files[].filename' \
-                | grep -qE '^(graphics-generator/|results/|\.github/workflows/)'; then
+            if grep -qE '^(graphics-generator/|results/|\.github/workflows/)' <<< "$files"; then
               echo "This push also starts Generate graphics, whose run deploys the site once the charts are ready"
               deploy=false
             fi
