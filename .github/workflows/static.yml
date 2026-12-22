@@ -53,21 +53,27 @@ jobs:
           cache: maven
           cache-dependency-path: site/pom.xml
       - name: Generate the site with Roq
-        # Pages, menus and the 404 come from site/ (Roq, with the quarkus.io theme)
+        # Pages, menus and the 404 come from site/ (Roq, with the quarkus.io theme), as do the charts: the site only holds
+        # the chart aliases (spring-quarkus-perf-comparison/tuned/latest/, .../3.40/, and the old latest URLs), each a copy
+        # of a run's charts with an index page.
+        # Pull request previews leave the charts out, so they leave out the aliases too.
         working-directory: site
-        run: QUARKUS_ROQ_GENERATOR_BATCH=true mvn -B package quarkus:run -DskipTests
+        env:
+          BENCHMARKS_ALIASES_ENABLED: ${{ github.event_name != 'pull_request' }}
+        run: QUARKUS_ROQ_GENERATOR_BATCH=true mvn -B package quarkus:run
 
       # Deployment
-      - name: Add the generated charts
+      - name: Check the generated site
         if: github.event_name != 'pull_request'
-        # The charts are served from the same URLs they always have been, so they are copied as they are
-        run: cp -r images/. site/target/roq/
+        # Every alias's index page and chart copies must have been written. The URLs themselves are tested by the
+        # site's tests, which run in the build above.
+        run: .github/scripts/check-generated-site.sh site/target/roq site/data/charts.json
       - name: Upload static files as artifact
         if: github.event_name != 'pull_request'
         id: deployment
         uses: actions/upload-pages-artifact@v5
-        # At some point, the directory size will exceed the 1GB official limit and 10GB unofficial limit, and we will have to be more selective about what's included
-        # (the graphics generator workflow might be where we want to do the discrimination)
+        # Pages sites are limited to 1 GB. Every alias is a full copy of a run's charts (about 30 MB per scenario),
+        # so benchmarks.aliases.min-version in site/config/application.properties bounds how many there are.
         with:
           path: ./site/target/roq/
 

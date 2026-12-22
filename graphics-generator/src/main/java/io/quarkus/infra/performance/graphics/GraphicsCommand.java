@@ -84,7 +84,10 @@ public class GraphicsCommand implements Runnable {
 
                     @Override
                     public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
-                        if (file.getFileName().toString().endsWith(".json")) {
+                        String name = file.getFileName().toString();
+                        // The *latest* files are copies of a run, which the site serves as aliases (latest, 3.40, ...),
+                        // so drawing them again would only duplicate that run's charts
+                        if (name.endsWith(".json") && !name.contains("latest")) {
                             processFile(file);
                         }
 

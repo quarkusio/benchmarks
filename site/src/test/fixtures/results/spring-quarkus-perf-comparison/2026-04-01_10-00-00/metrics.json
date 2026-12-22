@@ -1,0 +1,10 @@
+{
+  "config": {
+    "quarkus": {
+      "version": "3.34.1"
+    },
+    "repo": {
+      "scenario": "ootb"
+    }
+  }
+}
